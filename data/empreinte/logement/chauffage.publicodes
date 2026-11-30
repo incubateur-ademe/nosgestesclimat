@@ -597,8 +597,14 @@ logement . chauffage . gaz . consommation moyenne réelle:
 
 logement . chauffage . gaz . consommation moyenne:
   titre: Consommation moyenne de gaz
-  formule: parc français . CEREN . chauffage . consommation gaz par m2 * surface
+  formule:
+    produit:
+      - parc français . CEREN . chauffage . consommation gaz par m2
+      - parc français . chauffage . rapport PCS PCI
+      - surface
   unité: kWh
+  note: |
+    La consommation du CEREN est exprimée en kWh PCI : on la convertit en PCS, la base des facteurs d'émission du gaz et des consommations relevées sur les factures.
 
 logement . chauffage . gaz . consommation moyenne chauffage:
   applicable si: est présent chauffage
@@ -688,7 +694,12 @@ logement . chauffage . gaz . consommation via DPE:
 logement . chauffage . gaz . consommation via DPE . chauffage:
   titre: Consommation chauffage via DPE
   applicable si: est présent chauffage
-  formule: part chauffage air DPE * précision consommation . DPE . consommation via DPE par m2 * surface
+  formule:
+    produit:
+      - part chauffage air DPE
+      - précision consommation . DPE . consommation via DPE par m2
+      - parc français . chauffage . rapport PCS PCI
+      - surface
   unité: kWh
   avec:
     part chauffage air DPE: parc français . CEREN . chauffage . part chauffage air gaz / (parc français . CEREN . chauffage . part chauffage air gaz + parc français . CEREN . chauffage . part ecs gaz + parc français . CEREN . chauffage . part cuisson gaz)
@@ -696,7 +707,12 @@ logement . chauffage . gaz . consommation via DPE . chauffage:
 logement . chauffage . gaz . consommation via DPE . ecs:
   titre: Consommation ECS via DPE
   applicable si: est présent ecs
-  formule: part ecs DPE * précision consommation . DPE . consommation via DPE par m2 * surface
+  formule:
+    produit:
+      - part ecs DPE
+      - précision consommation . DPE . consommation via DPE par m2
+      - parc français . chauffage . rapport PCS PCI
+      - surface
   unité: kWh
   avec:
     part ecs DPE: parc français . CEREN . chauffage . part ecs gaz / (parc français . CEREN . chauffage . part chauffage air gaz + parc français . CEREN . chauffage . part ecs gaz + parc français . CEREN . chauffage . part cuisson gaz)
@@ -804,11 +820,10 @@ logement . chauffage . biogaz:
 
 logement . chauffage . biogaz . intensité carbone:
   titre: Facteur d'émission du biogaz
-  formule: 0.0417 * 1.111
+  formule: 0.0417 kgCO2e/kWh / 1.111
   unité: kgCO2e/kWh
   description: |
-    On raisonne en PCS (Pouvoir Calorifique Supérieur) et non en PCI (Pouvoir Calorifique Inférieur), car le PCS est utilisé en tant que coefficient de conversion dans les factures pour convertir le volume de gaz utilisé en kWh :
-    on fait l'hypothèse que la chaudière gaz récupère bien la chaleur latente de condensation.
+    On raisonne en PCS (Pouvoir Calorifique Supérieur) et non en PCI (Pouvoir Calorifique Inférieur), car le PCS est utilisé en tant que coefficient de conversion dans les factures pour convertir le volume de gaz utilisé en kWh : on fait l'hypothèse que la chaudière gaz récupère bien la chaleur latente de condensation.
 
     Documentation de la Base Empreinte: Rapport PCS/PCI = 1,111
 
@@ -989,8 +1004,14 @@ logement . chauffage . citerne propane . consommation moyenne réelle:
 
 logement . chauffage . citerne propane . consommation moyenne:
   titre: Consommation moyenne de gaz propane en citerne
-  formule: parc français . CEREN . chauffage . consommation gaz par m2 * surface
+  formule:
+    produit:
+      - parc français . CEREN . chauffage . consommation gaz par m2
+      - parc français . chauffage . rapport PCS PCI
+      - surface
   unité: kWh
+  note: |
+    La consommation du CEREN est exprimée en kWh PCI, alors que la règle "énergie par kg" est exprimée en kWh PCS : on convertit donc en PCS avant de passer aux kilogrammes.
 
 logement . chauffage . citerne propane . consommation moyenne chauffage:
   applicable si: est présent chauffage
@@ -1077,13 +1098,23 @@ logement . chauffage . citerne propane . consommation via DPE:
 logement . chauffage . citerne propane . consommation via DPE . chauffage:
   titre: Consommation chauffage via DPE
   applicable si: est présent chauffage
-  formule: parc français . CEREN . chauffage . part chauffage air gaz * précision consommation . DPE . consommation via DPE par m2 * surface
+  formule:
+    produit:
+      - parc français . CEREN . chauffage . part chauffage air gaz
+      - précision consommation . DPE . consommation via DPE par m2
+      - parc français . chauffage . rapport PCS PCI
+      - surface
   unité: kWh
 
 logement . chauffage . citerne propane . consommation via DPE . ecs:
   titre: Consommation ECS via DPE
   applicable si: est présent ecs
-  formule: parc français . CEREN . chauffage . part ecs gaz * précision consommation . DPE . consommation via DPE par m2 * surface
+  formule:
+    produit:
+      - parc français . CEREN . chauffage . part ecs gaz
+      - précision consommation . DPE . consommation via DPE par m2
+      - parc français . chauffage . rapport PCS PCI
+      - surface
   unité: kWh
 
 logement . chauffage . citerne propane . consommation via ressenti:
@@ -1288,14 +1319,12 @@ logement . chauffage . fioul kWh au litre:
   formule: 0.1014
   unité: l/kWh
   note: |
-    Selon la documentation de la base empreinte (https://bilans-ges.ademe.fr/fr/accueil/documentation-gene/index/page/New_liquides),
-    le pouvoir calorifique du fioul domestique est de 42GT/T et sa masse volumique est de 845 kg/m3.
+    Selon la documentation de la base empreinte (https://bilans-ges.ademe.fr/fr/accueil/documentation-gene/index/page/New_liquides), le pouvoir calorifique du fioul domestique est de 42GT/T et sa masse volumique est de 845 kg/m3.
     Après conversion on trouve un facteur de pour passer des kWh au litre de fioul.
 
 logement . chauffage . intensité carbone fioul litre:
-  formule: 3.24
+  formule: parc français . chauffage . empreinte fioul par m2 . intensité carbone fioul / logement . chauffage . fioul kWh au litre
   unité: kgCO2e/l
-  note: Facteur d'émission issu de la Base Empreinte (Fioul domestique France continental).
 
 logement . chauffage . bois:
   titre: Bois ou granulés
