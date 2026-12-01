@@ -21,24 +21,12 @@ import c from 'ansi-colors'
 import { reduceAST } from 'publicodes'
 
 // The roots of the public decompositions of the footprint.
-// const rootDottedNames = ['bilan', 'page de fin']
-const rootDottedNames = ['bilan']
+const rootDottedNames = ['bilan', 'page de fin']
 
 const ignoredDottedNames = [
-  /^logement \. construction$/,
-  /^alimentation \. boisson$/,
-  /^alimentation \. petit déjeuner$/,
-  /^alimentation \. repas$/,
-  /^divers \. animaux domestiques$/,
-  /^divers \. loisirs$/,
-  /^divers \. numérique$/,
-  /^logement \. chauffage$/,
-  /^logement \. construction$/,
-  /^logement \. électricité$/,
+  /^divers \. numérique \. appareils$/,
   /^services sociétaux \. services publics$/,
-  /^services sociétaux \. services marchands$/,
-  /^transport \. avion$/,
-  /^transport \. voiture$/
+  /^services sociétaux \. services marchands$/
 ]
 
 const isIgnored = (dottedName) =>
@@ -49,14 +37,15 @@ const isPublic = (parsedRule) => parsedRule?.rawNode?.public === 'oui'
 // Returns the dotted names of the rules that a rule is decomposed into, ie the
 // references of its `somme`.
 //
-// The `mosaique` rules are skipped: their options are not a decomposition of
-// the footprint.
-//
 // A decomposition made of a single element is not a decomposition: it is a
 // simple alias, and the element is not displayed as a sub-category.
+//
+// A `mosaique` rule is not skipped when it also has a `somme`: its options
+// (the `présent` questions) are not a decomposition of the footprint, but its
+// `formule.somme` is.
 function getDecomposition(parsedRules, dottedName) {
   const parsedRule = parsedRules[dottedName]
-  if (!parsedRule || parsedRule.rawNode?.mosaique) {
+  if (!parsedRule) {
     return []
   }
 
