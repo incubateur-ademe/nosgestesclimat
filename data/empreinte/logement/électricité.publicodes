@@ -51,7 +51,10 @@ logement . électricité . consommation totale:
 logement . électricité . consommation totale individuel:
   formule:
     variations:
-      - si: chauffage . saisie précision consommation = 'conso exactes'
+      - si:
+          toutes ces conditions:
+            - chauffage . saisie précision consommation = 'conso exactes'
+            - est applicable: réseau . consommation précise
         alors:
           somme:
             - photovoltaique . autoconsommation
@@ -69,7 +72,10 @@ logement . électricité . consommation totale individuel:
 logement . électricité . consommation totale hors individuel:
   formule:
     variations:
-      - si: électricité . saisie précision consommation = oui
+      - si:
+          toutes ces conditions:
+            - électricité . saisie précision consommation = oui
+            - est applicable: réseau . consommation précise
         alors:
           somme:
             - photovoltaique . autoconsommation
@@ -293,6 +299,8 @@ logement . électricité . réseau . consommation précise:
     une de ces conditions:
       - chauffage . saisie précision consommation = 'conso exactes'
       - électricité . saisie précision consommation = oui
+  # Question posée une fois le mode réversible connu seulement : la consommation
+  # proposée par défaut dépend de la clim.
   non applicable si:
     toutes ces conditions:
       - climatisation . est présent PAC air air
