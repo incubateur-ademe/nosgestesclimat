@@ -29,11 +29,15 @@ logement . électricité . empreinte au kWh équivalente:
 logement . électricité . intensité carbone équivalente:
   titre: Intensité carbone pondérée selon la consommation via réseau et photovoltaïque
   formule:
-    produit:
-      - somme:
-          - réseau . consommation réelle * réseau . empreinte au kWh
-          - photovoltaique . consommation réelle équivalente * photovoltaique . empreinte au kWh
-      - 1 / logement . électricité . consommation totale
+    variations:
+      - si: logement . électricité . consommation totale > 0
+        alors:
+          produit:
+            - somme:
+                - réseau . consommation réelle * réseau . empreinte au kWh
+                - photovoltaique . consommation réelle équivalente * photovoltaique . empreinte au kWh
+            - 1 / logement . électricité . consommation totale
+      - sinon: réseau . empreinte au kWh
 
 logement . électricité . consommation totale:
   formule:
