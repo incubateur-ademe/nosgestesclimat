@@ -24,12 +24,13 @@ transport . voiture . usage:
         alors:
           variations:
             - si:
-                une de ces conditions:
-                  - transport . voiture . utilisateur = 'propriétaire'
-                  - transport . voiture . utilisateur = 'régulier non propriétaire'
+                toutes ces conditions:
+                  - une de ces conditions:
+                      - transport . voiture . utilisateur = 'propriétaire'
+                      - transport . voiture . utilisateur = 'régulier non propriétaire'
+                  - est défini: voiture . motorisation
               alors: empreinte . usage par voyageur
-            - si: transport . voiture . utilisateur = 'non régulier'
-              alors: empreinte moyenne non régulier . usage par voyageur
+            - sinon: empreinte moyenne non régulier . usage par voyageur
       - sinon: empreinte moyenne . usage par voyageur
 
 transport . voiture . construction:
@@ -46,12 +47,13 @@ transport . voiture . construction:
         alors:
           variations:
             - si:
-                une de ces conditions:
-                  - transport . voiture . utilisateur = 'propriétaire'
-                  - transport . voiture . utilisateur = 'régulier non propriétaire'
+                toutes ces conditions:
+                  - une de ces conditions:
+                      - transport . voiture . utilisateur = 'propriétaire'
+                      - transport . voiture . utilisateur = 'régulier non propriétaire'
+                  - est défini: voiture . motorisation
               alors: empreinte . construction par voyageur
-            - si: transport . voiture . utilisateur = 'non régulier'
-              alors: empreinte moyenne non régulier . construction par voyageur
+            - sinon: empreinte moyenne non régulier . construction par voyageur
       - sinon: empreinte moyenne . construction par voyageur
 
 transport . voiture . utilisateur:
@@ -612,7 +614,6 @@ transport . voiture . motorisation:
           - utilisateur = 'propriétaire'
           - utilisateur = 'régulier non propriétaire'
   description: 💡 **Si vous utilisez plusieurs voitures (par exemple dans le cas où vous n'en possédez pas une), choisissez la réponse la plus représentative de votre usage.**
-  par défaut: "'thermique'"
   une possibilité:
     - thermique
     - électrique
