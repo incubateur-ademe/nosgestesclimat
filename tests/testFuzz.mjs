@@ -9,7 +9,8 @@ import { disabledLogger } from '@publicodes/tools'
 import Engine from 'publicodes'
 import yargs from 'yargs'
 
-import { getLocalRules } from './commons.mjs'
+import { getLocalPersonas, getLocalRules } from './commons.mjs'
+import { checkDegradation } from './fuzz/degradation.mjs'
 import { createGenerator, createRandom } from './fuzz/generator.mjs'
 import { checkComparisons, createChecker } from './fuzz/oracles.mjs'
 import { buildScope, listQuestions } from './fuzz/scope.mjs'
@@ -74,6 +75,12 @@ const args = yargs(process.argv.slice(2))
     description: 'Évalue toutes les règles du périmètre (lent)',
     default: false
   })
+  .option('personas', {
+    type: 'boolean',
+    description:
+      'Rejoue la dégradation gracieuse sur les situations des personas',
+    default: true
+  })
   .option('shrink', {
     type: 'boolean',
     description: 'Réduit les situations en échec avant de les reporter',
@@ -97,7 +104,8 @@ const {
   density,
   model,
   deep,
-  shrink: shouldShrink
+  shrink: shouldShrink,
+  personas: avecPersonas
 } = args
 
 const rules = model
@@ -111,7 +119,7 @@ const engine = new Engine(rules, {
 
 const scope = buildScope(engine)
 const questions = listQuestions(engine, scope)
-const mandatory = questions.filter((question) => question.mandatory)
+const sansDéfaut = questions.filter((question) => question.sansDéfaut)
 const actionRules = [...scope].filter((dottedName) =>
   dottedName.startsWith('actions .')
 )
@@ -142,6 +150,61 @@ const safeCheck = (situation) => {
 
 // --- oracle statique -------------------------------------------------------
 const staticViolations = checkComparisons(engine, scope)
+
+// --- oracle de dégradation gracieuse ---------------------------------------
+// Le simulateur est progressif : l'utilisateur répond dans l'ordre qu'il veut, et
+// le bilan doit rester calculable à chaque étape, y compris depuis une situation
+// vide. On teste donc des situations partielles, de façon déterministe :
+//  - une situation complète privée d'une seule de ses réponses ;
+//  - chaque situation de persona, complétée par la même situation, puis privée
+//    d'une seule réponse.
+const complète = generate(createRandom(seed), 1)
+const dégradations = new Map()
+
+const knownViolations = JSON.parse(
+  await readFile('./tests/fuzz/known-violations.json', 'utf8')
+)
+const violationKey = (violation) => `${violation.oracle} :: ${violation.rule}`
+const isKnown = (violation) => violationKey(violation) in knownViolations
+
+const addDegradations = (situation, contexte) => {
+  for (const violation of checkDegradation(engine, sansDéfaut, situation)) {
+    const key = violationKey(violation)
+    if (!dégradations.has(key)) {
+      dégradations.set(key, { violation, contextes: new Set() })
+    }
+    dégradations.get(key).contextes.add(contexte)
+  }
+}
+
+addDegradations(complète, `graine ${seed}`)
+
+// Un persona dont le bilan est déjà indéfini ne teste rien : le retrait d'une
+// réponse ne fait que révéler l'indéfinition préexistante.
+const personasIndéfinies = []
+const probe = new Engine(rules, {
+  logger: disabledLogger,
+  strict: { situation: false }
+})
+
+if (avecPersonas) {
+  const personas = await getLocalPersonas(country, language)
+  for (const nom in personas) {
+    const situation = personas[nom].situation
+    probe.setSituation({ ...situation, métrique: `'${metric}'` })
+    const bilan = probe.evaluate('bilan')
+    if (bilan.nodeValue === undefined) {
+      personasIndéfinies.push({
+        nom: nom.replace('personas . ', ''),
+        manquantes: bilan.missingVariables
+      })
+      continue
+    }
+    addDegradations(situation, nom.replace('personas . ', ''))
+  }
+}
+
+const dégradationViolations = [...dégradations.values()]
 
 // --- situations ------------------------------------------------------------
 const failures = []
@@ -199,7 +262,7 @@ if (markdown) {
   console.log(c.bold('Fuzz testing du modèle'))
   console.log(`Pays : ${country}, langue : ${language}, métrique : ${metric}`)
   console.log(
-    `Périmètre : ${scope.size} règles, ${questions.length} questions (${mandatory.length} sans valeur par défaut), ${actionRules.length} actions`
+    `Périmètre : ${scope.size} règles, ${questions.length} questions (${sansDéfaut.length} sans valeur par défaut), ${actionRules.length} actions`
   )
   console.log(`Situations : ${count}, graine : ${seed}, densité : ${density}\n`)
 
@@ -209,6 +272,40 @@ if (markdown) {
     )
     for (const violation of staticViolations) {
       console.log(`  ${c.magenta(violation.rule)} : ${violation.message}`)
+    }
+    console.log()
+  }
+
+  if (dégradationViolations.length > 0) {
+    const nouvelles = dégradationViolations.filter(
+      ({ violation }) => !isKnown(violation)
+    )
+    console.log(
+      `Dégradation gracieuse : ${dégradationViolations.length} réponse(s) dont l'absence rend le bilan indéfini, ${nouvelles.length} non documentée(s)`
+    )
+    for (const { violation, contextes } of dégradationViolations) {
+      const où = [...contextes].slice(0, 3).join(', ')
+      const connue = isKnown(violation)
+      console.log(
+        `  ${c.magenta(violation.rule)} ${connue ? c.dim('(connue)') : c.red('(nouvelle)')} ${c.dim(`— ${où}`)}`
+      )
+      if (connue) {
+        const documentée = knownViolations[violationKey(violation)]
+        if (documentée.note) console.log(`    ${c.dim(documentée.note)}`)
+        if (documentée.situation)
+          console.log(`    ${c.dim(JSON.stringify(documentée.situation))}`)
+      }
+    }
+    console.log()
+  }
+
+  if (personasIndéfinies.length > 0) {
+    console.log(
+      `${c.yellow('!')} ${personasIndéfinies.length} persona(s) au bilan indéfini, exclus de la dégradation :`
+    )
+    for (const { nom, manquantes } of personasIndéfinies) {
+      const variables = Object.keys(manquantes).slice(0, 4).join(', ')
+      console.log(`  ${c.magenta(nom)} : ${c.dim(variables)}`)
     }
     console.log()
   }
@@ -223,7 +320,9 @@ if (markdown) {
       if (violation.value !== undefined)
         console.log(`    valeur : ${violation.value}`)
       console.log(`    graine : ${failure.seed}`)
-      console.log(`    situation : ${JSON.stringify(failure.situation)}\n`)
+      console.log(
+        `    situation (${Object.keys(failure.situation).length} clés) : ${JSON.stringify(failure.situation)}\n`
+      )
     }
   } else {
     console.log(
@@ -236,6 +335,12 @@ if (markdown) {
   )
 }
 
-if (failures.length + staticViolations.length > 0) {
+const bloquantes = [
+  ...staticViolations,
+  ...dégradationViolations.map(({ violation }) => violation),
+  ...failures.flatMap((failure) => failure.violations)
+].filter((violation) => !isKnown(violation))
+
+if (bloquantes.length > 0) {
   process.exit(1)
 }

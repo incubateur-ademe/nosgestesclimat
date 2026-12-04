@@ -82,9 +82,11 @@ export function listQuestions(engine, rules) {
       plancher: rule.rawNode.plancher,
       plafond: rule.rawNode.plafond,
       mosaique,
-      // Une question sans valeur par défaut doit être répondue pour que le
-      // bilan soit calculable, sinon les oracles de définitude sont bruyants.
-      mandatory: rule.rawNode['par défaut'] === undefined && !mosaique
+      // Une question sans valeur par défaut n'a pas de réponse par défaut :
+      // c'est une information sur le modèle, pas une obligation pour
+      // l'utilisateur, qui répond dans l'ordre qu'il veut (une situation vide
+      // doit d'ailleurs produire un bilan).
+      sansDéfaut: rule.rawNode['par défaut'] === undefined && !mosaique
     })
   }
 

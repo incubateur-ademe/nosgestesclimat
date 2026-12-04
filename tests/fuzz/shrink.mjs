@@ -1,6 +1,9 @@
 // Réduction d'une situation en échec : on retire les réponses une à une tant que
 // l'échec persiste, pour ne garder que ce qui est nécessaire à le reproduire.
 //
+// Toute réponse est retirable : une situation partielle est un cas nominal du
+// test, l'utilisateur répondant question par question.
+//
 // Le résultat est directement collable dans `engine.setSituation()` et se rejoue
 // avec la graine reportée par le test.
 

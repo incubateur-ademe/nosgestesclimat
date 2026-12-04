@@ -23,7 +23,10 @@ export function createGenerator(questions, metric = 'carbone') {
       // Le parent d'une mosaïque vaut `null` dans la situation : ce sont ses
       // enfants, questions à part entière, qui portent les réponses.
       if (question.mosaique) continue
-      if (!question.mandatory && random() > density) continue
+      // Aucune question n'est forcée : l'utilisateur répond dans l'ordre qu'il
+      // veut, et le modèle doit produire un bilan pour tout sous-ensemble de
+      // réponses. Les situations partielles sont donc le cas nominal du test.
+      if (random() > density) continue
       situation[question.dottedName] = drawValue(question, random)
     }
 
