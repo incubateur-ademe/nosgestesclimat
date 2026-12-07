@@ -1,19 +1,11 @@
 logement . électricité:
-  DLUO: 01/09/2026
+  public: oui
+  DLUO: 01/03/2027
   icônes: ⚡
-  formule: empreinte / habitants
-
-logement . électricité . empreinte:
   formule:
-    variations:
-      - si:
-          toutes ces conditions:
-            - est défini: chauffage . mode
-            - une de ces conditions:
-                - chauffage . mode = "collectif"
-                - chauffage . mode = "pas de chauffage"
-        alors: consommation totale hors individuel * empreinte au kWh
-      - sinon: consommation totale * empreinte au kWh
+    somme:
+      - réseau
+      - photovoltaique
   description: |
     L'empreinte de l'électricité du logement est la somme des empreintes de l'électricité du réseau et de l'électricité produite par les panneaux photovoltaïques.
 
@@ -26,7 +18,7 @@ logement . électricité . empreinte:
 
     Mais cela ne nous paraissait pas très juste, ni très incitatif à l'installation de panneaux photovoltaïque, alors que cette dernière contribue effectivement à l'amélioration de l'intensité carbone en France et est donc à valoriser.
 
-logement . électricité . empreinte au kWh:
+logement . électricité . empreinte au kWh équivalente:
   formule:
     variations:
       - si: métrique = "carbone"
@@ -35,24 +27,38 @@ logement . électricité . empreinte au kWh:
         alors: empreinte eau mix électrique
 
 logement . électricité . intensité carbone équivalente:
+  titre: Intensité carbone pondérée selon la consommation via réseau et photovoltaïque
   formule:
     variations:
-      - si: photovoltaique . présent
+      - si: logement . électricité . consommation totale > 0
         alors:
-          variations:
-            - si: photovoltaique . production >= consommation totale
-              alors: photovoltaique . intensité carbone
-            - si: photovoltaique . production < consommation totale
-              alors:
-                somme:
-                  - (photovoltaique . production / consommation totale) * photovoltaique . intensité carbone
-                  - ((consommation totale - photovoltaique . production) / consommation totale) * réseau . intensité carbone
-      - sinon: réseau . intensité carbone
+          produit:
+            - somme:
+                - réseau . consommation réelle * réseau . empreinte au kWh
+                - photovoltaique . consommation réelle équivalente * photovoltaique . empreinte au kWh
+            - 1 / logement . électricité . consommation totale
+      - sinon: réseau . empreinte au kWh
 
 logement . électricité . consommation totale:
   formule:
     variations:
-      - si: chauffage . saisie précision consommation = 'conso exactes'
+      - si:
+          toutes ces conditions:
+            - est défini: chauffage . mode
+            - une de ces conditions:
+                - chauffage . mode = "collectif"
+                - chauffage . mode = "pas de chauffage"
+        alors: consommation totale hors individuel
+      - sinon: consommation totale individuel
+  unité: kWh
+
+logement . électricité . consommation totale individuel:
+  formule:
+    variations:
+      - si:
+          toutes ces conditions:
+            - chauffage . saisie précision consommation = 'conso exactes'
+            - est applicable: réseau . consommation précise
         alors:
           somme:
             - photovoltaique . autoconsommation
@@ -70,7 +76,10 @@ logement . électricité . consommation totale:
 logement . électricité . consommation totale hors individuel:
   formule:
     variations:
-      - si: électricité . saisie précision consommation = oui
+      - si:
+          toutes ces conditions:
+            - électricité . saisie précision consommation = oui
+            - est applicable: réseau . consommation précise
         alors:
           somme:
             - photovoltaique . autoconsommation
@@ -231,40 +240,53 @@ logement . électricité . consommation via DPE par m2:
   unité: kWh/m2
 
 logement . électricité . consommation via DPE par m2 . ratio énergie primaire finale:
-  DLUO: 01/12/2026
+  DLUO: 01/12/2027
   note: |
     https://rt-re-batiment.developpement-durable.gouv.fr/faq-dpe-modification-du-facteur-de-conversion-en-a1021.html
   valeur: 1.9
 
 logement . électricité . consommation via ressenti:
-  applicable si: chauffage . saisie précision consommation = 'aide'
   formule:
     variations:
-      - si: chauffage . précision consommation . ressenti = 'passoire thermique'
+      - si: chauffage . saisie précision consommation = 'aide'
         alors:
-          somme:
-            - consommation moyenne chauffage * chauffage . précision consommation . saut D vers G
-            - consommation moyenne ecs * chauffage . précision consommation . saut D vers G
-            - consommation moyenne cuisson
-            - consommation moyenne spécifique
-            - consommation moyenne climatisation * chauffage . précision consommation . saut D vers G
-      - si: chauffage . précision consommation . ressenti = 'confortable'
-        alors:
-          somme:
-            - consommation moyenne chauffage * chauffage . précision consommation . saut D vers A
-            - consommation moyenne ecs * chauffage . précision consommation . saut D vers A
-            - consommation moyenne cuisson
-            - consommation moyenne spécifique
-            - consommation moyenne climatisation * chauffage . précision consommation . saut D vers A
-      - sinon: consommation par défaut
+          variations:
+            - si: chauffage . précision consommation . ressenti = 'passoire thermique'
+              alors:
+                somme:
+                  - consommation moyenne chauffage * chauffage . précision consommation . saut D vers G
+                  - consommation moyenne ecs * chauffage . précision consommation . saut D vers G
+                  - consommation moyenne cuisson
+                  - consommation moyenne spécifique
+                  - consommation moyenne climatisation * chauffage . précision consommation . saut D vers G
+            - si: chauffage . précision consommation . ressenti = 'confortable'
+              alors:
+                somme:
+                  - consommation moyenne chauffage * chauffage . précision consommation . saut D vers A
+                  - consommation moyenne ecs * chauffage . précision consommation . saut D vers A
+                  - consommation moyenne cuisson
+                  - consommation moyenne spécifique
+                  - consommation moyenne climatisation * chauffage . précision consommation . saut D vers A
+            - sinon: consommation par défaut
+      - sinon: 0
   unité: kWh
 
 logement . électricité . réseau:
+  public: oui
   titre: Électricité du réseau
   icônes: ⚡
+  formule: consommation réelle * réseau . empreinte au kWh / logement . habitants
 
-logement . électricité . réseau . consommation:
-  par défaut: réseau . consommation moyenne réelle
+logement . électricité . réseau . consommation réelle:
+  formule:
+    variations:
+      - si: photovoltaique . présent
+        alors:
+          variations:
+            - si: photovoltaique . production >= consommation totale
+              alors: 0
+            - sinon: consommation totale - photovoltaique . production
+      - sinon: consommation totale
 
 logement . électricité . réseau . consommation moyenne réelle:
   titre: Consommation moyenne réelle d'électricité du réseau
@@ -272,6 +294,7 @@ logement . électricité . réseau . consommation moyenne réelle:
     somme:
       - électricité . consommation par défaut
       - (-1) * photovoltaique . autoconsommation
+  plancher: 0
   note: Il est question ici de l'électricité consommée depuis le réseau, ie, hors autoconsommation photovoltaïque.
   unité: kWh
 
@@ -280,6 +303,8 @@ logement . électricité . réseau . consommation précise:
     une de ces conditions:
       - chauffage . saisie précision consommation = 'conso exactes'
       - électricité . saisie précision consommation = oui
+  # Question posée une fois le mode réversible connu seulement : la consommation
+  # proposée par défaut dépend de la clim.
   non applicable si:
     toutes ces conditions:
       - climatisation . est présent PAC air air
@@ -306,16 +331,25 @@ logement . électricité . réseau . consommation estimée via le coût . saisie
   unité: €/mois
 
 logement . électricité . réseau . consommation estimée via le coût . facteur:
-  formule: 0.2678
+  formule: 0.233
   unité: €/kWh
   note: |
     Cette formule nous permet de passer des €/mois aux kWh/an.
 
     Le chiffre inclut un coût de l'abonnement, et représente donc une moyenne. Ce n'est pas le prix du kWh marginal. Il inclut les taxes.
 
-    Chiffre issu de [Eurostat, household, second half 2024](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Electricity_price_statistics), plus précisément, de [cette carte](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=File:Electricity-prices-households-s2-2024.png).
+    Chiffre issu de [Eurostat, household, first half 2026](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Electricity_price_statistics), plus précisément, de [cette carte](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=File:Map_ele_prices_2026_1_V3.png).
+
+logement . électricité . réseau . empreinte au kWh:
+  formule:
+    variations:
+      - si: métrique = "carbone"
+        alors: intensité carbone
+      - si: métrique = "eau"
+        alors: empreinte eau mix électrique
 
 logement . électricité . réseau . intensité carbone:
+  DLUO: 01/01/2027
   formule: commun . mix électrique . empreinte carbone
   unité: kgCO2e/kWh
   description: |
@@ -326,17 +360,30 @@ logement . électricité . réseau . intensité carbone:
     > A titre d'exemple, l'intensité carbone du chauffage résidentiel est ainsi définie à 80gCO2e/kWh en France par la RE2020, [source](https://www.batiactu.com/edito/facteur-energie-primaire-contenu-carbone-electricite-58485.php).
 
 logement . électricité . empreinte eau mix électrique:
+  DLUO: 01/01/2027
   formule: commun . mix électrique . empreinte eau * 1000 l/m3
   unité: l/kWh
-  description: |
-    > Cette donnée est soumise à des [conditions d'utilisation spécifiques](https://nosgestesclimat.fr/mentions-legales-base-empreinte) et ne peut pas être réutilisée librement, l'ADEME ne disposant pas de la propriété intellectuelle de cette donnée.
 
 logement . électricité . photovoltaique:
+  public: oui
   DLUO: 01/04/2027
   titre: Panneaux photovoltaïques
   icônes: 🌞
+  formule: consommation réelle équivalente * photovoltaique . empreinte au kWh / logement . habitants
+
+logement . électricité . photovoltaique . consommation réelle équivalente:
+  formule:
+    variations:
+      - si: photovoltaique . présent
+        alors:
+          somme:
+            - photovoltaique . production
+      - sinon: 0
+  plafond: consommation totale
+  unité: kWh
 
 logement . électricité . photovoltaique . présent:
+  public: oui
   applicable si: est une maison
   question: Votre logement dispose-t-il de panneaux photovoltaïques ?
   par défaut: non
@@ -353,7 +400,6 @@ logement . électricité . photovoltaique . production:
     2000 kWh: 2000
     4000 kWh: 4000
     6000 kWh: 6000
-  aide: logement . électricité . photovoltaique . production estimée via la puissance installée . saisie
   description: |
     Nous parlons bien ici de toute l'énergie produite par vos panneaux, que vous la consommiez ou non.
     La façon de disposer de ce chiffre varie selon votre installation. La plupart des installations présentes disposent d'une application de suivi de production qui devrait vous fournir cette donnée.
@@ -363,20 +409,6 @@ logement . électricité . photovoltaique . production:
     Par défaut, on propose une production qui varie selon la surface du logement en considèrant qu'un logement de 100 m² possède une installation de 3 kWc, soit une puissance installée de 0,03 kWc/m².
 
 logement . électricité . photovoltaique . production estimée via la puissance installée:
-  titre: Production estimée via la puissance installée
-  formule: saisie * facteur
-  arrondi: oui
-  unité: kWh
-  note: Cette règle est utilisée dans le cadre de l'aide à la saisie pour la question mentionnée dans l'attribut `aide`. L'attribution de la valeur finale est géré côté site.
-
-logement . électricité . photovoltaique . production estimée via la puissance installée . saisie:
-  question: |
-    Pas de relevé ? Entrez ici votre puissance installée.
-
-    _(Sachez qu'en moyenne, 1 panneau = 400 Wc)_
-  plancher: 0
-  unité: Wc
-
 logement . électricité . photovoltaique . production estimée via la puissance installée . facteur:
   formule: 1.3
   unité: kWh/Wc
@@ -403,6 +435,16 @@ logement . électricité . photovoltaique . part autoconsommation:
     le quart de ma production: 25
     la moitié de ma production: 50
     je consomme 100% de ce que je produis: 100
+
+logement . électricité . photovoltaique . empreinte au kWh:
+  formule:
+    variations:
+      - si: métrique = "carbone"
+        alors: photovoltaique . intensité carbone
+      - si: métrique = "eau"
+        alors: empreinte eau mix électrique
+  note: |
+    Nous ne disposons pas de la donnée de l'empreinte eau des panneaux photovoltaïques. Nous utilisons donc l'empreinte eau du mix électrique français.
 
 logement . électricité . photovoltaique . intensité carbone:
   formule: 0.0439

@@ -1,5 +1,6 @@
 transport . vacances:
-  DLUO: 01/05/2026
+  public: oui
+  DLUO: 01/03/2027
   mosaique:
     type: selection
     clé: propriétaire
@@ -9,12 +10,10 @@ transport . vacances:
       - van . propriétaire
       - bateau plaisance . propriétaire
     option aucun: aucun
-  question: Possédez-vous l’un (ou plusieurs) de ces véhicules ?
+  question: Possédez-vous l'un (ou plusieurs) de ces véhicules ?
   icônes: 🏖
   description: |
     La catégorie "van aménagé" comprend les fourgons et camionettes aménagés. Si vous avez déjà renseigné les kilomètres parcourus en van aménagé précédemment, en indiquant "véhicule utilitaire léger" comme véhicule principal de déplacement, alors vous pouvez ici cocher "aucun".
-
-    💡 Si vous avez loué un de ces équipements, cochez "aucun". La location n'est pas encore prise en compte dans le calculateur.
   note: |
     @Clément: pour l'instant, nous gardons la valeur par défaut pour `transport . vacances` à false pour des raison de complexité :
     - L'empreinte par défaut est relativement faible au vu des proportions d'usagers de ces véhicules
@@ -40,7 +39,7 @@ transport . vacances:
       - caravane
       - camping car
       - van
-      - bateau plaisance
+      # - bateau plaisance
 
 transport . vacances . passagers moyens longue distance:
   titre: Passagers moyens longue distance
@@ -51,6 +50,7 @@ transport . vacances . passagers moyens longue distance:
     On considère cette valeur pour l'amortissement des trajets vacances (plutôt que le nombre de personnes dans le foyer).
 
 transport . vacances . caravane:
+  public: oui
   titre: Caravane
   icônes: 🚎
   applicable si:
@@ -72,7 +72,8 @@ transport . vacances . caravane . usage réel:
 
 transport . vacances . caravane . surconsommation:
   formule: voiture . usage au kilomètre * ratio surconsommation
-
+  contexte:
+    transport . voiture . motorisation: "'thermique'"
 transport . vacances . caravane . ratio surconsommation:
   formule: 0.25
   note: |
@@ -90,9 +91,7 @@ transport . vacances . caravane . distance:
   plancher: 0
   plafond: 99999
   description: |
-    Ces km ont normalement déjà été comptabilisés dans vos km parcourus en voiture.
-
-    💡 Cette question nous sert à appliquer la surconsommation du tractage de votre caravane à ces trajets.
+    Cette question nous permet de calculer une surconsommation sur les trajets effectués en tractant votre caravane.
   note: D'après la fédération des campeurs, caravaniers et camping-caristes, un camping-cariste fait en moyenne de 5000 à 7500 km par an ([source](https://ffcc.fr/chiffres-cles/))
   unité: km
 
@@ -105,7 +104,6 @@ transport . vacances . caravane . construction:
   formule: voiture . barème construction . barème thermique . empreinte par kg * caravane . poids
   unité: kgCO2e
   note: |
-    On extrapole l'impact de la fabrication d'une caravane car à partir d'un ratio sur le poids et en considérant les données de construction "Berline" (6300 kgCO2e et 1500 kg)
     Source Figure 6 et tableau 1 [FNH-Carbone4](https://europeanclimate.org/wp-content/uploads/2019/11/quelle-contribution-du-vehicule-electrique-a-la-transition-ecologique-en-france.pdf)
     On considère un poids de 750 kg pour une caravane.
 
@@ -124,6 +122,7 @@ transport . vacances . caravane . pourcentage caravaniers:
   note: Il s'est vendu moitié moins de caravanes en France en 2021 que de camping-cars. On peut supposer qu'il y a moitié moins de caravaniers que de camping-caristes ([source](https://ffcc.fr/chiffres-cles/)).
 
 transport . vacances . camping car:
+  public: oui
   titre: Camping Car
   icônes: 🚐
   applicable si: propriétaire
@@ -141,10 +140,6 @@ transport . vacances . camping car . km:
     1000 km / an: 1000
     5000 km / an: 5000
     8000 km / an: 8000
-  description: |
-    Attention, ces km de camping car ne doivent pas être renseignés dans les km voiture, ils seraient sinon comptés deux fois.
-
-    Si vous les aviez renseignés côté voiture, vous pouvez revenir en arrière, ou revenir sur cette question à la fin du test via la page Profil.
   par défaut: 8869
   plancher: 0
   plafond: 99999
@@ -204,6 +199,7 @@ transport . vacances . camping car . pourcentage camping-caristes:
   note: Il existe 1,4 millions de camping-caristes en France, dont 77% roulent en camping-car (23% en van / fourgon aménagé) [selon la Fédération des campeurs, caravaniers et camping-caristes](https://ffcc.fr/chiffres-cles/)
 
 transport . vacances . van:
+  public: oui
   titre: Van
   icônes: 🚐
   applicable si: propriétaire
@@ -234,9 +230,7 @@ transport . vacances . van . km:
   applicable si: propriétaire
   question: Quelle distance parcourez-vous à l'année en van ?
   description: |
-    Attention, ces km en van ne doivent pas être renseignés dans les km voiture, ils seraient sinon comptés deux fois.
-
-    Si vous les aviez renseignés côté voiture, vous pouvez revenir en arrière, ou revenir sur cette question à la fin du test via la page Profil.
+    Si vous aviez déjà renseigné ces kilomètres au moment de la question sur le véhicule principal, ici notez 0.
   par défaut: 9310
   unité: km
   suggestions:
@@ -297,3 +291,45 @@ transport . vacances . bateau plaisance . propriétaire:
   question: Possédez-vous un bateau de plaisance (voilier ou à moteur) ?
   par défaut: non
   inactif: oui
+
+transport . vacances . van électrique:
+
+transport . vacances . van électrique . usage au km:
+  valeur: transport . voiture . usage au kilomètre
+  unité: kgCO2e/km
+  contexte:
+    transport . voiture . utilisateur: "'propriétaire'"
+    transport . voiture . motorisation: "'électrique'"
+    transport . voiture . gabarit: "'VUL'"
+
+transport . vacances . van électrique . construction au km:
+  formule: transport . voiture . construction au kilomètre
+  unité: kgCO2e/km
+  contexte:
+    transport . voiture . utilisateur: "'propriétaire'"
+    transport . voiture . motorisation: "'électrique'"
+    transport . voiture . gabarit: "'VUL'"
+    transport . voiture . gabarit . VUL . poids: 3000 kg
+    transport . voiture . durée de vie en km: 230000
+
+transport . vacances . camping car électrique:
+
+transport . vacances . camping car électrique . usage au km:
+  valeur: transport . voiture . usage au kilomètre
+  unité: kgCO2e/km
+  contexte:
+    transport . voiture . utilisateur: "'propriétaire'"
+    transport . voiture . motorisation: "'électrique'"
+    transport . voiture . gabarit: "'VUL'"
+    transport . voiture . électrique . consommation aux 100: 33 kWh/centkm
+
+transport . vacances . camping car électrique . construction au km:
+  formule: transport . voiture . construction au kilomètre
+  unité: kgCO2e/km
+  contexte:
+    transport . voiture . utilisateur: "'propriétaire'"
+    transport . voiture . motorisation: "'électrique'"
+    transport . voiture . gabarit: "'VUL'"
+    transport . voiture . barème construction . barème électrique . batterie . capacité: 110 kWh
+    transport . voiture . gabarit . VUL . poids: 4200 kg
+    transport . voiture . durée de vie en km: 230000

@@ -1,3 +1,4 @@
+ui:
 ui . organisations:
   note: Pour le moment, ces règles sont utilisées côté serveur, SANS L'ENGINE, uniquement pour récupérer les règles correspondantes aux métriques à évaluer.
 
@@ -114,12 +115,12 @@ ui . organisations . alimentation . est végétalien:
   icônes: 🥗
   formule:
     toutes ces conditions:
-      - alimentation . plats . végétalien . nombre > 0
-      - alimentation . plats . végétarien . nombre = 0
-      - alimentation . plats . viande blanche . nombre = 0
-      - alimentation . plats . viande rouge . nombre = 0
-      - alimentation . plats . poisson gras . nombre = 0
-      - alimentation . plats . poisson blanc . nombre = 0
+      - alimentation . déjeuner et dîner . végétalien . nombre > 0
+      - alimentation . déjeuner et dîner . végétarien . nombre = 0
+      - alimentation . déjeuner et dîner . viande blanche . nombre = 0
+      - alimentation . déjeuner et dîner . viande rouge . nombre = 0
+      - alimentation . déjeuner et dîner . poisson gras . nombre = 0
+      - alimentation . déjeuner et dîner . poisson blanc . nombre = 0
   unité: '%'
 
 ui . organisations . alimentation . est végétarien:
@@ -127,12 +128,12 @@ ui . organisations . alimentation . est végétarien:
   icônes: 🥗
   formule:
     toutes ces conditions:
-      - alimentation . plats . végétalien . nombre >= 0
-      - alimentation . plats . végétarien . nombre >= 0
-      - alimentation . plats . viande blanche . nombre = 0
-      - alimentation . plats . viande rouge . nombre = 0
-      - alimentation . plats . poisson gras . nombre = 0
-      - alimentation . plats . poisson blanc . nombre = 0
+      - alimentation . déjeuner et dîner . végétalien . nombre >= 0
+      - alimentation . déjeuner et dîner . végétarien . nombre >= 0
+      - alimentation . déjeuner et dîner . viande blanche . nombre = 0
+      - alimentation . déjeuner et dîner . viande rouge . nombre = 0
+      - alimentation . déjeuner et dîner . poisson gras . nombre = 0
+      - alimentation . déjeuner et dîner . poisson blanc . nombre = 0
   unité: '%'
 
 ui . organisations . alimentation . fréquence viande rouge:
@@ -140,16 +141,20 @@ ui . organisations . alimentation . fréquence viande rouge:
   icônes: 🥩
   formule:
     toutes ces conditions:
-      - alimentation . plats . viande rouge . nombre > 7
+      - alimentation . déjeuner et dîner . viande rouge . nombre > 7
   unité: '%'
 
 ui . organisations . alimentation . local et de saison:
-  titre: Achètent local et de saison
+  titre: Achètent souvent local et de saison
   icônes: 🍅
   formule:
     toutes ces conditions:
-      - alimentation . de saison . consommation = 'oui toujours'
-      - alimentation . local . consommation = 'oui toujours'
+      - une de ces conditions:
+          - alimentation . de saison . consommation = 'souvent'
+          - alimentation . de saison . consommation = 'oui toujours'
+      - une de ces conditions:
+          - alimentation . local . consommation = 'souvent'
+          - alimentation . local . consommation = 'oui toujours'
   unité: '%'
 
 ui . organisations . alimentation . eau en bouteille:
@@ -166,44 +171,4 @@ ui . organisations . alimentation . zéro déchet:
   formule:
     toutes ces conditions:
       - alimentation . déchets . quantité jetée = 'zéro déchet'
-  unité: '%'
-
-ui . organisations . divers:
-  titre: Divers
-  icônes: 📦
-
-ui . organisations . divers . textile:
-  titre: Vêtements neufs achetés chaque année
-  icônes: 👕
-  formule:
-    variations:
-      - si: divers . textile . choix précis = oui
-        alors:
-          somme:
-            - divers . textile . t-shirt . nombre
-            - divers . textile . pantalon . nombre
-            - divers . textile . short . nombre
-            - divers . textile . sweat . nombre
-            - divers . textile . robe . nombre
-            - divers . textile . chemise . nombre
-            - divers . textile . pull . nombre
-            - divers . textile . chaussure . nombre
-            - divers . textile . manteau . nombre
-            - divers . textile . petit article . nombre
-            - divers . textile . gros article . nombre
-      - si: divers . textile . volume = 'minimum'
-        alors: 13
-      - si: divers . textile . volume = 'renouvellement occasionnel'
-        alors: 25
-      - si: divers . textile . volume = 'accro au shopping'
-        alors: 43
-      - sinon: 25
-  unité: '%'
-
-ui . organisations . divers . internet:
-  titre: Passent plus de 3h par jour sur les réseaux hors bureau
-  icônes: 📱
-  formule:
-    toutes ces conditions:
-      - divers . numérique . internet . durée journalière > 3
   unité: '%'

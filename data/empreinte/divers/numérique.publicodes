@@ -56,20 +56,22 @@ importer!:
     - acv . imprimante . eau . distribution
 
 divers . numérique:
-  DLUO: 01/07/2026
+  public: oui
+  DLUO: 01/06/2026
   titre: Numérique
   abréviation: num.
   icônes: 📺
   description: |
     Pour ce poste, nous utilisons les données proposées par le service SoNum de l'ADEME, notamment:
-      - Les données d'ACV des équipements, téléchargeables sur le site de la Base Empreinte (section Documentation > 2- AE - Référentiels sectoriels & Echelles > Numérique). Ces données sont également dispoinbles via le modèle publicodes [@incubateur-ademe/publicodes-acv-numerique](https://github.com/incubateur-ademe/publicodes-acv-numerique).
-      - Le [baromètre du numérique](https://www.arcep.fr/cartes-et-donnees/nos-publications-chiffrees/barometre-du-numerique/le-barometre-du-numerique-edition-2025.html), piloté notamment par l'Arcep, fournissant des données sur la diffusion des équipements numériques (nombre d'équipements au sein des foyers), l’évolution de leurs usages et la perception de leur empreinte environnementale.
+      - Les données d'ACV des équipements, téléchargeables sur le site de la Base Empreinte (section Documentation > 2- AE - Référentiels sectoriels & Echelles > Numérique). Ces données sont également disponibles via le modèle publicodes [@incubateur-ademe/publicodes-acv-numerique](https://github.com/incubateur-ademe/publicodes-acv-numerique). Certaines données ont également été transmises directement par le service ADEME SONUM dans l'attente d'être publiées sur la Base Empreinte.
+      - Le [baromètre du numérique](https://www.arcep.fr/cartes-et-donnees/nos-publications-chiffrees/barometre-du-numerique/le-barometre-du-numerique-edition-2025.html), piloté notamment par l'Arcep, fournit des données sur la diffusion des équipements numériques (nombre d'équipements au sein des foyers), l’évolution de leurs usages et la perception de leur empreinte environnementale.
   formule:
     somme:
       - internet
       - appareils
 
 divers . numérique . internet:
+  public: oui
   icônes: 🌐
   non applicable si: métrique != "carbone"
   formule: empreinte horaire * durée journalière * commun . jours par an
@@ -100,7 +102,6 @@ divers . numérique . internet . empreinte horaire:
 
 divers . numérique . internet . durée journalière:
   question: Combien d'heures passez-vous par jour sur Internet hors bureau (sur téléphone ou sur ordinateur) ?
-  description: Les heures liées à votre activité professionnelle ne doivent pas être comptabilisées.
   unité: h/jour
   plancher: 0
   plafond: 16
@@ -112,6 +113,8 @@ divers . numérique . internet . durée journalière:
   note: D'après le [baromètre du numérique 2025](https://www.arcep.fr/cartes-et-donnees/nos-publications-chiffrees/barometre-du-numerique/le-barometre-du-numerique-edition-2025.html), 72% des répondants déclarent passer plus de 2 heures par jour devant les écrans pour un usage personnel. En considérant le graphe page 16 du rapport complet, on peut estimer une médiane autour de 22h par semaine, soit 3 heures par jour environ.
 
 divers . numérique . appareils:
+  public: oui
+  titre: Empreinte des appareils numériques
   mosaique:
     type: nombre
     options:
@@ -156,11 +159,9 @@ divers . numérique . appareils:
         console de salon . nombre: 2
         console portable . nombre: 1
         imprimante . nombre: 1
-  question: Quels appareils numériques possédez-vous ?
+  question: Quels appareils numériques utilisez-vous, hors activité scolaire ou professionnelle ?
   description: |
-    L'empreinte des **appareils partagés** au niveau du foyer (télévision ou ordinateur fixe par exemple) est **divisée par le nombre d'habitants**.
-
-    L'empreinte des **appareils individuels** (comme le téléphone portable) vous est **attribuée personnellement**.
+    L'empreinte des appareils partagés au niveau du foyer (télévision ou ordinateur fixe par exemple) est **divisée par le nombre d'habitants**. L'empreinte des appareils individuels (comme le téléphone portable) vous est **attribuée personnellement**.
   note: |
     Cette catégorie est un peu particulière au niveau de l'amortissement. En effet, à l'inverse de l'ameublement ou l'on considère que tout est partagé au sein du foyer, ici, certains appareils sont partagés alors que d'autres sont considérés comme étant individuels.
 
@@ -503,13 +504,12 @@ divers . numérique . appareils . imprimante . empreinte eau:
   unité: l
 
 divers . numérique . appareils . renouvellement téléphone:
+  public: oui
   applicable si:
     toutes ces conditions:
       - numérique . appareils . nombre total > 0
       - numérique . appareils . téléphone . nombre > 0
   question: En 5 ans, combien de fois avez-vous changé de téléphone ?
-  description: |
-    Indiquez la fréquence de renouvellement de votre téléphone. Cette information nous aide à mieux estimer l'empreinte de vos appareils numériques.
   note: |
     La durée de vie d'un smartphone est de 2,5 ans environ selon les dernières données ADEME.
     Pour le moment, nous ne posons pas de question sur le caractère reconditionné de ses appareils, faute de données notamment.
@@ -540,6 +540,7 @@ divers . numérique . appareils . coefficient préservation:
       - sinon: 1
 
 divers . numérique . appareils . nombre total:
+  public: oui
   titre: Nombre d'appareils numériques dans le logement
   formule:
     somme:

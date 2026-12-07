@@ -1,10 +1,20 @@
 logement . vacances:
-  DLUO: 01/05/2026
+  public: oui
+  DLUO: 01/09/2026
   icônes: 🏖
   titre: Nuitées week-end ou vacances
   non applicable si: métrique != "carbone"
   question: Comment êtes-vous hébergé pour vos week-ends, vos vacances ?
-  formule: empreinte totale / habitants
+  formule:
+    somme:
+      - hotel
+      - camping
+      - auberge de jeunesse
+      - locations
+      - échange
+      - famille ou amis
+      - résidence secondaire
+      - croisière
   mosaique:
     type: selection
     options:
@@ -19,8 +29,6 @@ logement . vacances:
     option aucun: non concerné
   description: |
     Renseignez ici les différents types de logement que vous occupez pour vos voyages (à motif **personnel**).
-
-    > 💡 Si vous ne partez jamais en week-end ou en vacances, vous pouvez cliquer sur "aucun" juste en dessous de cette question, puis "Suivant".
   note: |
     ### Qu'entend-on par "nuitées hors logement" dans Nos Gestes Climat?
 
@@ -37,7 +45,7 @@ logement . vacances:
 
     ### Quelles données utilisons nous ?
 
-    Une étude ADEME sur le secteur du tourisme en France sortie fin 2024, [Bilan des émissions de gaz à effet de serre du secteur du tourisme en France](https://librairie.ademe.fr/changement-climatique/7637-bilan-des-emissions-de-gaz-a-effet-de-serre-du-secteur-du-tourisme-en-france-en-2022.html), fournit divers chiffres relatifs aux nuitées des logements touristiques. Néanmoins, nous manquons d'hypothèses d'arrière plan et ne sommes pas en mesure de "vérifier" leur contenu pour éviter le double comptage par exemple. Malheureusement, le service en charge de l'étude n'a pas pu nous fournir de données plus précises. Nous avons donc retravaillé certains mode d'hébergement à partir de données plus transparentes lorsque c'était possible.
+    Une étude ADEME sur le secteur du tourisme en France sortie fin 2024, [Bilan des émissions de gaz à effet de serre du secteur du tourisme en France](https://librairie.ademe.fr/changement-climatique/7637-bilan-des-emissions-de-gaz-a-effet-de-serre-du-secteur-du-tourisme-en-france-en-2022.html), fournit divers chiffres relatifs aux nuitées des logements touristiques mais nous manquons d'hypothèses d'arrière plan et ne sommes pas en mesure de "vérifier" leur contenu pour éviter le double comptage par exemple. Malheureusement, le service en charge de l'étude n'a pas pu nous fournir de données plus précises. Néanmoins, nous avons choisi de conserver une consistance entre les données en utilisant majoritairement les données de cette étude (hormis le camping qui n'est pas inclus dans ce rapport).
 
     ### Nos hypothèses en bref
 
@@ -47,29 +55,22 @@ logement . vacances:
 
     - L'empreinte des logements de vacances (hors auberge de jeunesse et croisière) est divisée par le nombre d'habitants du logement. C'est une hypothèse forte car on peut facilement imaginer que le famille / foyer ne voyage pas toujours au complet ! Néanmoins, on considère tout de qu'une famille composée de plus de 4 personnes prendra 2 chambres.
 
-logement . vacances . empreinte totale:
-  formule:
-    somme:
-      - empreinte hotel
-      - empreinte camping
-      - empreinte auberge de jeunesse * logement . habitants
-      - empreinte locations
-      - empreinte échange
-      - empreinte famille ou amis
-      - empreinte résidence secondaire
-      - empreinte croisière * logement . habitants
-  unité: kgCO2e
-
 logement . vacances . nombre de nuits hors logement:
-  formule: 26.5
+  formule: 19.16
   unité: nuit
   description: Variable utilisée pour le calcul de la moyenne pour chaque hébergement (hors croisière).
   note: |
-    Excel "Voyages et caractéristiques sociodémographiques des individus - EMP 2019" de [l'enquête mobilité des français de 2019](https://www.statistiques.developpement-durable.gouv.fr/resultats-detailles-de-lenquete-mobilite-des-personnes-de-2019?rubrique=60&dossier=1345).
+    D'après [cette enquête INSEE de suivi de la demande touristique](https://www.insee.fr/fr/statistiques/6436639#tableau-figure1), les Français voyagent 1102,6 millions de nuitées par an. Soit 19,16 nuitées par Français de plus de 15 ans.
 
-    On considère ici le nombre de nuits par personnes en voyage pour motif personnel.
+logement . vacances . hotel:
+  public: oui
+  titre: Hôtel, chambre d'hôtes
+  icônes: 🏨
+  formule:
+    somme:
+      - empreinte hotel totale / habitants
 
-logement . vacances . empreinte hotel:
+logement . vacances . empreinte hotel totale:
   titre: Empreinte hôtel ou chambre d'hôtes
   formule:
     variations:
@@ -127,42 +128,25 @@ logement . vacances . empreinte hotel:
     C'est une hypothèse forte car on peut facilement imaginer que le famille / foyer ne voyage pas toujours au complet !
     Par ailleurs, on fait également l'hypotèse qu'une famille de plus de 4 personnes prendra 2 chambres, plus de 8, 3 chambres, ce qui explique les facteurs 2 et 3 dans les formules.
 
-logement . vacances . hotel:
-  titre: Hôtel, chambre d'hôtes
-  icônes: 🏨
-
 logement . vacances . hotel . présent:
   question: Allez-vous à l'hôtel ?
 
 logement . vacances . empreinte hotel par nuit:
-  formule: 6.93
+  formule: 4.3
   unité: kgCO2e/nuit
   note: |
-    ## Notre hypothèse sur le facteur d'émission utilisé
+    Ces données sont issues du [Bilan des émissions de gaz à effet de serre du secteur du tourisme en France](https://librairie.ademe.fr/changement-climatique/7637-bilan-des-emissions-de-gaz-a-effet-de-serre-du-secteur-du-tourisme-en-france-en-2022.html).
 
-      D'après [l'enquête mobilité des français de 2019](https://www.statistiques.developpement-durable.gouv.fr/resultats-detailles-de-lenquete-mobilite-des-personnes-de-2019?rubrique=60&dossier=1345),
-      les français voyagent à 86% en France. On assume donc ici que **les nuitées se passent en France**.
+    Cependant, ce chiffre semble faible comparativement à d'autres travaux sur le sujet (voir ci-dessous). Il est donc possible que ce chiffre soit sous-estimé mais dans un souci de cohérence avec le reste des données, nous avons choisi de conserver ce chiffre en attendant d'autres discussions interne ADEME.
 
-    ## Notre source de données
+    Le rapport final de pré-déploiement de l'affichage environnemental des hôtels, [publication ADEME de mars 2020](https://librairie.ademe.fr/consommer-autrement/4096-projet-de-pre-deploiement-de-l-affichage-environnemental-des-hotels.html) désormais disparue, donnait une moyenne de 9,91 kg éqCO2 / nuitée.
+    En retranchant la partie petit-déjeuner pour éviter le double comptage (comptant pour 30% de l'empreinte), on trouvait une empreinte par nuitée de 9,91 * (1 - 30%) = 6,93 kg éqCO2.
 
-      Le rapport final de pré-déploiement de l'affichage environnemental des hôtels, [publication ADEME de mars 2020](https://librairie.ademe.fr/consommer-autrement/4096-projet-de-pre-deploiement-de-l-affichage-environnemental-des-hotels.html), donne une moyenne de 9,91 kg éqCO2 / nuitée.
-      En retranchant la partie petit-déjeuner (comptant pour 30% de l'empreinte), car sinon nous aurions une double comptabilité de ces derniers, on se retrouve avec une empreinte par nuitée de 9,91 * (1 - 30%) = 6,93 kg éqCO2.
+    De son côté, le [Hotel Carbon Measurement Initiative (HCMI)](https://sustainablehospitalityalliance.org/resource/hotel-carbon-measurement-initiative/) qui alimente le [Cornell Hotel Sustainability Benchmarking Index](https://greenview.sg/services/chsb-index/) présente des [données](https://ecommons.cornell.edu/handle/1813/109990) pertinentes pour notre usage.
+    Cela pourra être un bon point de départ pour le jour où nous souhaiterons différencier les nuitées d'hôtel selon le pays fréquenté.
+    À noter que le HCMI donne une moyenne pour la France de 7,7 kg éqCO2 / nuitée, ce qui est très proche de la donnée que nous avons choisie, elle calculée à partir du référentiel ADEME.
 
-      Le rapport permet également de scinder les empreintes selon la classe de l'hôtel. Pour démarrer, nous avons assumé de partir sur la moyenne des empreintes toutes classes confondues, mais cela pourra être implémenté par la suite. Cela donnerait :
-
-      - Hôtels sans classement : 4,73 kg éqCO2 / nuitée
-      - Hôtels 2* : 8,53 kg éqCO2 / nuitée
-      - Hôtels 3* : 8,47 kg éqCO2 / nuitée
-      - Hôtels 4* : 11,43 kg éqCO2 / nuitée
-      - Hôtels 5* : 17,11 kg éqCO2 / nuitée
-
-      Depuis plusieurs années, [Betterfly Tourism](https://www.betterfly-tourism.com/affichage-environnemental-hotels/) implémente en partenariat avec l'ADEME l'affichage environnemental auprès des hôtels. Il sera donc possible de réévaluer l'empreinte avec des données plus récentes issues de leur base de données consolidée.
-
-      De son côté, le [Hotel Carbon Measurement Initiative (HCMI)](https://sustainablehospitalityalliance.org/resource/hotel-carbon-measurement-initiative/) qui alimente le [Cornell Hotel Sustainability Benchmarking Index](https://greenview.sg/services/chsb-index/) présente des [données](https://ecommons.cornell.edu/handle/1813/109990) pertinentes pour notre usage.
-      Cela pourra être un bon point de départ pour le jour où nous souhaiterons différencier les nuitées d'hôtel selon le pays fréquenté.
-      À noter que le HCMI donne une moyenne pour la France de 7,7 kg éqCO2 / nuitée, ce qui est très proche de la donnée que nous avons choisie, elle calculée à partir du référentiel ADEME.
-
-      > Point publicodes : Cette règle étant utilisée dans d'autres espaces nom que `logement . vacances . hotel` c'est important ici de ne pas l'inclure dans cet espace non qui rendrait l'empreinte de la nuitée non applicable si la règle hotel est elle aussi non applicable.
+    > Point publicodes : Cette règle étant utilisée dans d'autres espaces nom que `logement . vacances . hotel` c'est important ici de ne pas l'inclure dans cet espace non qui rendrait l'empreinte de la nuitée non applicable si la règle hotel est elle aussi non applicable.
 
 logement . vacances . hotel . nombre de nuitées:
   applicable si:
@@ -175,8 +159,9 @@ logement . vacances . hotel . nombre de nuitées:
   plafond: 365
   par défaut: moyenne nombre de nuitées
   note: |
-    En combinant plusieurs données de [l'enquête mobilité des français de 2019](https://www.statistiques.developpement-durable.gouv.fr/resultats-detailles-de-lenquete-mobilite-des-personnes-de-2019?rubrique=60&dossier=1345),
-    on peut retrouver une valeur moyenne en nuitées / pers / an dans les hébergements hôtel, pension de famille, village de vacances ou gîte.
+    D'après [l'enquête mobilité des français de 2019](https://www.statistiques.developpement-durable.gouv.fr/resultats-detailles-de-lenquete-mobilite-des-personnes-de-2019?rubrique=60&dossier=1345), les français voyagent à 86% en France. On assume donc ici que **les nuitées se passent en France**.
+
+    En combinant plusieurs données de [l'enquête mobilité des français de 2019](https://www.statistiques.developpement-durable.gouv.fr/resultats-detailles-de-lenquete-mobilite-des-personnes-de-2019?rubrique=60&dossier=1345), on peut retrouver une valeur moyenne en nuitées / pers / an dans les hébergements hôtel, pension de famille, village de vacances ou gîte.
   suggestions:
     un week-end: 2
     une semaine: 7
@@ -194,7 +179,15 @@ logement . vacances . hotel . moyenne nombre de nuitées . part mode d'hébergem
 
     On considère ici les hébergements hôtel, pension de famille, village de vacances ou gîte.
 
-logement . vacances . empreinte camping:
+logement . vacances . camping:
+  public: oui
+  titre: Emplacement en camping
+  icônes: ⛺️
+  formule:
+    somme:
+      - empreinte camping totale / habitants
+
+logement . vacances . empreinte camping totale:
   titre: Empreinte emplacement en camping
   formule:
     variations:
@@ -202,10 +195,6 @@ logement . vacances . empreinte camping:
         alors: camping . empreinte par nuit * camping . nombre de nuitées
       - sinon: 0
   par défaut: camping . empreinte par nuit * camping . moyenne nombre de nuitées
-
-logement . vacances . camping:
-  titre: Emplacement en camping
-  icônes: ⛺️
 
 logement . vacances . camping . présent:
   question: Allez-vous en camping ?
@@ -229,8 +218,7 @@ logement . vacances . camping . nombre de nuitées:
   plafond: 365
   par défaut: moyenne nombre de nuitées
   note: |
-    En combinant plusieurs données de [l'enquête mobilité des français de 2019](https://www.statistiques.developpement-durable.gouv.fr/resultats-detailles-de-lenquete-mobilite-des-personnes-de-2019?rubrique=60&dossier=1345),
-    on peut retrouver une valeur moyenne en nuitées / pers / an dans les hébergements camping.
+    En combinant plusieurs données de [l'enquête mobilité des français de 2019](https://www.statistiques.developpement-durable.gouv.fr/resultats-detailles-de-lenquete-mobilite-des-personnes-de-2019?rubrique=60&dossier=1345), on peut retrouver une valeur moyenne en nuitées / pers / an dans les hébergements camping.
   suggestions:
     un week-end: 2
     une semaine: 7
@@ -248,18 +236,16 @@ logement . vacances . camping . moyenne nombre de nuitées . part mode d'héberg
 
     On considère ici les hébergements camping.
 
-logement . vacances . empreinte auberge de jeunesse:
-  titre: Empreinte auberge de jeunesse
+logement . vacances . auberge de jeunesse:
+  public: oui
+  titre: Auberge de jeunesse
+  icônes: 🛏️
   formule:
     variations:
       - si: auberge de jeunesse . présent
         alors: auberge de jeunesse . empreinte par nuit * auberge de jeunesse . nombre de nuitées
       - sinon: 0
   par défaut: auberge de jeunesse . empreinte par nuit * auberge de jeunesse . moyenne nombre de nuitées
-
-logement . vacances . auberge de jeunesse:
-  titre: Auberge de jeunesse
-  icônes: 🛏️
 
 logement . vacances . auberge de jeunesse . présent:
   question: Allez-vous en auberge de jeunesse ?
@@ -305,7 +291,15 @@ logement . vacances . auberge de jeunesse . moyenne nombre de nuitées . part mo
 
     On considère ici les hébergements auberge de jeunesse.
 
-logement . vacances . empreinte locations:
+logement . vacances . locations:
+  public: oui
+  titre: Location meublée
+  icônes: 🛏️🏠
+  formule:
+    somme:
+      - empreinte locations totale / habitants
+
+logement . vacances . empreinte locations totale:
   titre: Empreinte locations meublées
   formule:
     variations:
@@ -313,10 +307,6 @@ logement . vacances . empreinte locations:
         alors: locations . empreinte par nuit * locations . nombre de nuitées
       - sinon: 0
   par défaut: locations . moyenne nombre de nuitées * locations . empreinte par nuit
-
-logement . vacances . locations:
-  titre: Location meublée
-  icônes: 🛏️🏠
 
 logement . vacances . locations . présent:
   question: Allez-vous en vacances en location meublée (type Airbnb) ?
@@ -340,10 +330,8 @@ logement . vacances . locations . nombre de nuitées:
     toutes ces conditions:
       - est défini: locations . présent
       - locations . présent
-  question: Combien de nuits passez-vous en location meublée par an ?
+  question: Combien de nuits passez-vous en location meublée par an (Airbnb, Abritel, etc.) ?
   unité: nuit
-  description: |
-    💡 Déclarez ici les nuits réservées via des platerformes de type Airbnb, Abritel...
   plancher: 0
   plafond: 365
   par défaut: moyenne nombre de nuitées
@@ -367,7 +355,15 @@ logement . vacances . locations . moyenne nombre de nuitées . part mode d'hébe
 
     On considère ici les hébergements "location".
 
-logement . vacances . empreinte échange:
+logement . vacances . échange:
+  public: oui
+  titre: Échange de maison
+  icônes: 🔄🏘
+  formule:
+    somme:
+      - empreinte échange totale / logement . habitants
+
+logement . vacances . empreinte échange totale:
   titre: Empreinte échange de maison
   formule:
     variations:
@@ -375,10 +371,6 @@ logement . vacances . empreinte échange:
         alors: échange . empreinte par nuit * échange . nombre de nuitées
       - sinon: 0
   par défaut: échange . moyenne nombre de nuitées * échange . empreinte par nuit
-
-logement . vacances . échange:
-  titre: Échange de maison
-  icônes: 🔄🏘
 
 logement . vacances . échange . présent:
   question: Pratiquez-vous l'échange de maison ?
@@ -396,8 +388,6 @@ logement . vacances . échange . nombre de nuitées:
       - échange . présent
   question: Combien de nuits passez-vous en échange de maison par an ?
   unité: nuit
-  description: |
-    💡 Comptez toutes les nuits, même si les échanges ne sont pas simultanés.
   plancher: 0
   plafond: 365
   par défaut: moyenne nombre de nuitées
@@ -421,14 +411,12 @@ logement . vacances . échange . moyenne nombre de nuitées . part mode d'héber
 
     La catégorie "échange de maison" n'existant pas, il est difficile de donner une moyenne pour cette pratique. Une part des voyageurs répondraient qu'ils logent "chez des amis", d'autres utiliseraient la catégorie "autre". Nous n'utiliserons donc pour le moment que cette dernière.
 
-logement . vacances . empreinte famille ou amis:
-  titre: Empreinte famille ou amis
-  formule: 0
-  note: Nous considérons que l'empreinte de la nuit est aujourd'hui indirectement comptée dans l'empreinte des accueillants.
-
 logement . vacances . famille ou amis:
+  public: oui
   titre: Famille ou amis
   icônes: 👫
+  formule: 0
+  note: Nous considérons que l'empreinte de la nuit est aujourd'hui indirectement comptée dans l'empreinte des accueillants.
 
 logement . vacances . famille ou amis . présent:
   question: Allez-vous chez des amis ou de la famille ?
@@ -439,7 +427,15 @@ logement . vacances . famille ou amis . notif:
   description: |
     L’hébergement chez des proches n’est pas comptabilisé dans votre empreinte carbone : il l’est déjà dans celle de votre hôte.
 
-logement . vacances . empreinte résidence secondaire:
+logement . vacances . résidence secondaire:
+  public: oui
+  titre: résidence secondaire
+  icônes: 🏡
+  formule:
+    somme:
+      - empreinte résidence secondaire totale
+
+logement . vacances . empreinte résidence secondaire totale:
   titre: Empreinte résidence secondaire
   formule:
     variations:
@@ -447,14 +443,10 @@ logement . vacances . empreinte résidence secondaire:
         alors:
           somme:
             - résidence secondaire . construction
-            - résidence secondaire . énergie
+            - résidence secondaire . énergie / logement . habitants
       - sinon: 0
   par défaut: résidence secondaire . empreinte moyenne
   unité: kgCO2e
-
-logement . vacances . résidence secondaire:
-  titre: résidence secondaire
-  icônes: 🏡
 
 logement . vacances . résidence secondaire . présent:
   question: Possédez-vous une résidence secondaire ?
@@ -463,10 +455,21 @@ logement . vacances . résidence secondaire . présent:
     et non "une partie" de l'empreinte à tous les usagers de résidences secondaires.
 
 logement . vacances . résidence secondaire . empreinte moyenne:
-  formule: empreinte moyenne construction + empreinte moyenne énergie
+  formule:
+    somme:
+      - empreinte moyenne construction
+      - empreinte moyenne énergie / logement . habitants
 
 logement . vacances . résidence secondaire . empreinte moyenne construction:
-  formule: parc français . surface moyenne * résidence secondaire . empreinte construction amortie * pourcentage population propriétaire résidence secondaire
+  valeur: logement . construction * pourcentage population propriétaire résidence secondaire
+  contexte:
+    résidence secondaire . présent: oui
+    logement . type moyen: oui
+    logement . surface: parc français . surface moyenne
+    logement . construction . rénovation . travaux . embelissement . présent: oui
+    logement . construction . rénovation . travaux . isolation . présent: non
+    logement . construction . rénovation . travaux . chauffage . présent: non
+    logement . construction . rénovation . travaux . extension . présent: non
 
 logement . vacances . résidence secondaire . pourcentage population propriétaire résidence secondaire:
   formule: 0.13
@@ -484,7 +487,15 @@ logement . vacances . résidence secondaire . empreinte moyenne énergie:
   unité: kgCO2e
 
 logement . vacances . résidence secondaire . construction:
-  formule: surface * empreinte construction amortie
+  valeur: logement . construction
+  contexte:
+    résidence secondaire . présent: oui
+    logement . type moyen: oui
+    logement . surface: résidence secondaire . surface
+    logement . construction . rénovation . travaux . embelissement . présent: oui
+    logement . construction . rénovation . travaux . isolation . présent: non
+    logement . construction . rénovation . travaux . chauffage . présent: non
+    logement . construction . rénovation . travaux . extension . présent: non
   unité: kgCO2e
 
 logement . vacances . résidence secondaire . surface:
@@ -505,13 +516,6 @@ logement . vacances . résidence secondaire . surface:
     6 pièces: 130
     Château 🏰: 500
   unité: m2
-
-logement . vacances . résidence secondaire . empreinte construction amortie:
-  valeur: logement . construction . empreinte amortie
-  contexte:
-    résidence secondaire . présent: oui
-    logement . type moyen: oui
-  unité: kgCO2e/m2
 
 logement . vacances . résidence secondaire . localisation:
   titre: Localisation
@@ -535,37 +539,33 @@ logement . vacances . résidence secondaire . localisation:
     - ville
     - campagne
   par défaut: "'littoral nord ouest'"
-  description: Si votre résidence secondaire se situe en ville, sur le littoral, privilégiez "littoral".
 
 logement . vacances . résidence secondaire . localisation . littoral méditerranéen:
   titre: Littoral méditerranéen
   icônes: 🏖️
-  description: Appartement ou maison situé sur le pourtour méditerranéen
 logement . vacances . résidence secondaire . localisation . littoral nord ouest:
   titre: Littoral nord-ouest
   icônes: 🌊
-  description: Appartement ou maison situé en Atlantique, Manche ou Mer du Nord
 logement . vacances . résidence secondaire . localisation . montagne:
   titre: Montagne
   icônes: ⛰️
-  description: Appartement ou maison situé dans les Alpes, les Vosges, le Jura, le Massif Central ou les Pyrénées
 logement . vacances . résidence secondaire . localisation . ville:
   titre: Ville
   icônes: 🏙️
-  description: Appartement ou maison situé en centre-ville
 logement . vacances . résidence secondaire . localisation . campagne:
   titre: Campagne
   icônes: 🚜
-  description: Résidence située à distance de la mer, de la montagne, ou d'une grande ville
 
 logement . vacances . résidence secondaire . énergie:
   formule:
     somme:
-      - électricité
-      - chauffage
+      - électricité autre
+      - chauffage et électricité
 
-logement . vacances . résidence secondaire . électricité:
-  formule: parc français . empreinte électricité autre par m2 * surface * pro-rata présence annuelle
+logement . vacances . résidence secondaire . électricité autre:
+  formule: parc français . CEREN . consommation électricité autre par m2 * logement . électricité . réseau . empreinte au kWh * surface * pro-rata présence annuelle
+  contexte:
+    logement . électricité . photovoltaique . présent: non
   unité: kgCO2e
 
 logement . vacances . résidence secondaire . pro-rata présence annuelle:
@@ -596,7 +596,6 @@ logement . vacances . résidence secondaire . durée:
         nuitées week end . nombre: 0
         nuitées semaine . nombre: 8
   question: Combien de temps passez-vous dans votre résidence secondaire chaque année ?
-  description: Ne renseignez bien que le temps que vous y passez vous.
   formule:
     somme:
       - nuitées week end
@@ -632,7 +631,7 @@ logement . vacances . résidence secondaire . durée . nuitées semaine . nombre
   plafond: 52
   unité: nuit
 
-logement . vacances . résidence secondaire . chauffage:
+logement . vacances . résidence secondaire . chauffage et électricité:
   formule: facteur saison * (parc français . chauffage . empreinte moyenne par m2 hors électricité + parc français . chauffage . empreinte électricité moyenne par m2) * surface * pro-rata présence annuelle
   unité: kgCO2e
   description: |
@@ -654,7 +653,7 @@ logement . vacances . résidence secondaire . chauffage:
 
     ![Facteurs multiplicateurs par zone climatique et par période](https://github.com/incubateur-ademe/nosgestesclimat/assets/55186402/c328fa42-bae6-4391-becf-a31cbaf32201)
 
-logement . vacances . résidence secondaire . chauffage . facteur saison:
+logement . vacances . résidence secondaire . chauffage et électricité . facteur saison:
   formule:
     variations:
       - si: localisation = 'littoral méditerranéen'
@@ -769,24 +768,22 @@ logement . vacances . résidence secondaire . saison:
     Au vu de la répartition des vacances scolaires annuelle, et de la répartition des localisations de résidences secondaires (40% sur le littoral, moins de 20% à la montagne), nous choisissons de considérer qu'en moyenne les propriétaires de résidence secondaire les fréquentent surtout en période estivale.
 
 logement . vacances . résidence secondaire . saison . été:
-  titre: Seulement l'été
+  titre: L'été
   icônes: ☀️
-  description: Vous ne vous rendez dans votre résidence secondaire qu'en été.
 logement . vacances . résidence secondaire . saison . surtout été:
-  titre: Surtout l'été
+  titre: Toute l'année mais surtout l'été
   icônes: 🌤️
-  description: Vous vous rendez dans votre résidence secondaire majoritairement en été.
 logement . vacances . résidence secondaire . saison . surtout hiver:
-  titre: Surtout l'hiver
+  titre: Toute l'année mais surtout l'hiver
   icônes: ⛈️
-  description: Vous vous rendez dans votre résidence secondaire majoritairement en hiver.
 logement . vacances . résidence secondaire . saison . hiver:
-  titre: Seulement l'hiver
+  titre: L'hiver
   icônes: ❄️
-  description: Vous ne vous rendez dans votre résidence secondaire qu'en hiver.
 
-logement . vacances . empreinte croisière:
-  titre: Empreinte locations meublées
+logement . vacances . croisière:
+  public: oui
+  titre: Bateau de croisière
+  icônes: 🚢
   formule:
     variations:
       - si: croisière . présent
@@ -796,18 +793,16 @@ logement . vacances . empreinte croisière:
   note: |
     Les croisiéristes sont encore relativement peu nombreux en France, mais ce chiffre est en croissance constante. En 2022, ce sont 325 000 français⋅e⋅s qui ont choisi ce mode de vacances.
 
-logement . vacances . croisière:
-  titre: Bateau de croisière
-  icônes: 🚢
-
 logement . vacances . croisière . présent:
+  public: oui
   question: Partez-vous en croisière pour les vacances ?
 
 logement . vacances . croisière . empreinte par nuit:
   formule: 103
   unité: kgCO2e/nuit
   note: |
-    Une étude sortie en septembre 2024 sur [l’impact du tourisme en France en 2022](https://librairie.ademe.fr/changement-climatique/7637-bilan-des-emissions-de-gaz-a-effet-de-serre-du-secteur-du-tourisme-en-france-en-2022.html) donne un facteur d’émission pour l’empreinte d’une croisière de 103 kgCO2e/nuitée (page 59).
+    Ces données sont issues du [Bilan des émissions de gaz à effet de serre du secteur du tourisme en France](https://librairie.ademe.fr/changement-climatique/7637-bilan-des-emissions-de-gaz-a-effet-de-serre-du-secteur-du-tourisme-en-france-en-2022.html) (page 59).
+
 
     Il semble que les calculs se basent sur l'étude 2023 ["Return of the cruise"](https://www.transportenvironment.org/articles/return-of-the-cruise) permettant de déduire de l'ensemble des trajets de 176 navires de croisière, l'empreinte liées à la combustion des carburants. Le détail n'est pas transparent mais l'étude indique que l'empreinte par nuitée couvre l'exploitation, la restauration (hors alimentation à bord), les loisirs, l'énergie.
 
@@ -820,8 +815,6 @@ logement . vacances . croisière . nombre de nuitées:
       - croisière . présent
   question: Combien de nuits passez-vous en croisière par an ?
   unité: nuit
-  description: |
-    💡 Déclarez ici les nuits passées en croisière.
   plancher: 0
   plafond: 365
   par défaut: moyenne nombre de nuitées

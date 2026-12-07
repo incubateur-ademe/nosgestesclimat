@@ -1,31 +1,22 @@
 logement . chauffage:
-  DLUO: 01/09/2026
+  public: oui
+  DLUO: 01/03/2027
   non applicable si: métrique != "carbone"
   titre: Énergie logement
   formule:
-    variations:
-      - si:
-          toutes ces conditions:
-            - est défini: chauffage . mode
-            - chauffage . mode = "individuel"
-            - est défini: chauffage . principal
-        alors: empreinte totale / habitants
-      - si:
-          toutes ces conditions:
-            - est défini: chauffage . mode
-            - chauffage . mode = "collectif"
-        alors: empreinte totale collectif / habitants
-      - si:
-          toutes ces conditions:
-            - est défini: chauffage . mode
-            - chauffage . mode = "pas de chauffage"
-        alors: 0
-      - sinon: empreinte par défaut / habitants
+    somme:
+      - gaz
+      - fioul
+      - bois
+      - réseau de chaleur
+      - citerne propane
+      - bouteille gaz
+  note: |
+    Le chauffage électrique, les pompes à chaleur, la climatisation et le photovoltaïque sont déjà comptés dans la consommation électrique. Le chauffe-eau solaire réduit la consommation moyenne du gaz, de l'électricité, du fioul et du bois.
 
 logement . chauffage . mode:
+  public: oui
   question: Intéressons-nous à l'énergie de votre logement. Comment est-il chauffé ?
-  description: |
-    Cette question peut-être difficile à appréhender par manque d'information. Répondre "Je ne sais pas" vous permettra d'obtenir une estimation de votre empreinte basée sur les données moyennes du parc français.
   une possibilité:
     - individuel
     - collectif
@@ -140,8 +131,6 @@ logement . chauffage . collectif:
       - chauffage . mode = "collectif"
   titre: Chauffage principal air
   question: Connaissez-vous le type d’énergie qui alimente votre chauffage collectif ?
-  description: |
-    Cette question est loin d'être évidente. Vous ne savez pas ? Pas de panique, répondez "Je ne sais pas", nous considérerons une valeur moyenne.
   une possibilité:
     - gaz
     - réseau de chaleur
@@ -170,8 +159,6 @@ logement . chauffage . collectif:
 logement . chauffage . collectif . ecs:
   titre: Chauffage eau chaude sanitaire
   question: Votre chauffe-eau est-il raccordé au chauffage collectif également ?
-  description: |
-    Sélectionner chauffe-eau solaire prend en compte l'appoint nécessaire pour compléter l'énergie solaire.
   par défaut:
     variations:
       - si: principal = "PAC air air"
@@ -286,22 +273,14 @@ logement . chauffage . empreinte totale collectif:
 logement . chauffage . empreinte totale:
   formule:
     somme:
-      - gaz . empreinte
-      - bouteille gaz . empreinte
-      - citerne propane . empreinte
-      - fioul . empreinte
-      - bois . empreinte
-      - réseau de chaleur . empreinte
+      - empreinte gaz
+      - empreinte fioul
+      - empreinte bois
+      - empreinte réseau de chaleur
+      - empreinte citerne propane
+      - empreinte bouteille gaz
       # chauffage électrique, PAC, climatisation, PV déjà compté dans la conso électrique
       # chauffe eau solaire réduit la conso moyenne du gaz, élec, fioul, bois
-  unité: kgCO2e
-
-logement . chauffage . empreinte par défaut:
-  icônes: 🌡️
-  formule:
-    somme:
-      - parc français . chauffage . empreinte moyenne par m2 hors électricité * logement . surface
-      - (-1) * chauffe eau solaire . présent * chauffe eau solaire . taux réduction ecs * parc français . chauffage . empreinte moyenne ecs par m2 hors électricité * logement . surface
   unité: kgCO2e
 
 logement . chauffage . saisie précision consommation:
@@ -381,32 +360,52 @@ logement . chauffage . précision consommation . DPE . consommation via DPE par 
   formule:
     variations:
       - si: saisie DPE = 'A'
-        alors: 55
+        alors: consommation équivalente DPE A
       - si: saisie DPE = 'B'
-        alors: 90
+        alors: consommation équivalente DPE B
       - si: saisie DPE = 'C'
-        alors: 145
+        alors: consommation équivalente DPE C
       - si: saisie DPE = 'D'
-        alors: 215
+        alors: consommation équivalente DPE D
       - si: saisie DPE = 'E'
-        alors: 290
+        alors: consommation équivalente DPE E
       - si: saisie DPE = 'F'
-        alors: 375
+        alors: consommation équivalente DPE F
       - si: saisie DPE = 'G'
-        alors: 500
+        alors: consommation équivalente DPE G
   unité: kWh/m2
+
+logement . chauffage . précision consommation . DPE . consommation équivalente DPE A:
+  valeur: 55 kWh/m2
+
+logement . chauffage . précision consommation . DPE . consommation équivalente DPE B:
+  valeur: 90 kWh/m2
+
+logement . chauffage . précision consommation . DPE . consommation équivalente DPE C:
+  valeur: 145 kWh/m2
+
+logement . chauffage . précision consommation . DPE . consommation équivalente DPE D:
+  valeur: 215 kWh/m2
+
+logement . chauffage . précision consommation . DPE . consommation équivalente DPE E:
+  valeur: 290 kWh/m2
+
+logement . chauffage . précision consommation . DPE . consommation équivalente DPE F:
+  valeur: 375 kWh/m2
+
+logement . chauffage . précision consommation . DPE . consommation équivalente DPE G:
+  valeur: 500 kWh/m2
 
 logement . chauffage . précision consommation . ressenti:
   applicable si: saisie précision consommation = 'aide'
   question: Quel est votre ressenti sur le confort thermique de votre logement en hiver ?
-  description: |
-    Si vous vivez dans une région où il n'est pas nécessaire de chauffer, transposez la question sur le ressenti en été, avec la climatisation par exemple.
   note: |
     L'idée est d'utiliser cette variable pour pondérer les consommations d'un logement moyen estimées via les consommations réelles du parc français, en considérant un DPE moyen en France à D. Ainsi, on peut ajuster la valeur moyenne de consommation avec un saut de classe de D vers A ou de D vers G selon le ressenti de l'utilisateur.
   une possibilité:
     - passoire thermique
     - moyen
     - confortable
+    - non concerné
   par défaut: "'moyen'"
 
 logement . chauffage . précision consommation . ressenti . passoire thermique:
@@ -421,23 +420,28 @@ logement . chauffage . précision consommation . ressenti . confortable:
   titre: Je chauffe peu, il fait bon naturellement
   note: On considère dans ce cas un DPE A.
 
+logement . chauffage . précision consommation . ressenti . non concerné:
+  titre: Il ne fait pas froid, même en hiver
+
 logement . chauffage . précision consommation . saut D vers A:
-  formule: 55 kWh/m2 / 215 kWh/m2
+  formule: DPE . consommation équivalente DPE A / DPE . consommation équivalente DPE D
 
 logement . chauffage . précision consommation . saut D vers G:
-  formule: 500 kWh/m2 / 215 kWh/m2
+  formule: DPE . consommation équivalente DPE G / DPE . consommation équivalente DPE D
 
 logement . chauffage . PAC:
   titre: Pompe à chaleur
   icônes: 🌡️
 
 logement . chauffage . PAC . présent:
+  public: oui
   formule:
     une de ces conditions:
       - est présent chauffage
       - est présent ecs
 
 logement . chauffage . PAC . est présent chauffage:
+  public: oui
   formule:
     une de ces conditions:
       - toutes ces conditions:
@@ -452,6 +456,7 @@ logement . chauffage . PAC . est présent chauffage:
               - chauffage . collectif = "PAC air eau"
 
 logement . chauffage . PAC . est présent ecs:
+  public: oui
   formule:
     une de ces conditions:
       - toutes ces conditions:
@@ -480,12 +485,14 @@ logement . chauffage . électricité . présent:
       - est présent appoint
 
 logement . chauffage . électricité . est présent chauffage:
+  public: oui
   formule:
     toutes ces conditions:
       - est défini: chauffage . principal
       - chauffage . principal = "électricité"
 
 logement . chauffage . électricité . est présent ecs:
+  public: oui
   formule:
     une de ces conditions:
       - toutes ces conditions:
@@ -509,20 +516,31 @@ logement . chauffage . électricité . est présent appoint:
       - appoint . électricité . présent
 
 logement . chauffage . gaz:
+  public: oui
   titre: Gaz naturel
   icônes: 🔥
+  valeur: empreinte énergie selon mode
+  contexte:
+    empreinte énergie: empreinte gaz
+    empreinte énergie moyenne française: empreinte moyenne française
   unité: kgCO2e
 
-logement . chauffage . gaz . empreinte:
+logement . chauffage . gaz . empreinte moyenne française:
+  titre: Empreinte moyenne de la consommation de gaz
+  formule: parc français . CEREN . surface . part gaz * parc français . chauffage . empreinte gaz par m2 * logement . surface
+  unité: kgCO2e
+
+logement . chauffage . empreinte gaz:
   titre: Empreinte de la consommation de gaz
   applicable si:
     toutes ces conditions:
       - est défini: gaz . présent
       - gaz . présent
-  formule: consommation * gaz . intensité carbone gaz utilisateur
+  formule: gaz . consommation * gaz . intensité carbone gaz utilisateur
   unité: kgCO2e
 
 logement . chauffage . gaz . présent:
+  public: oui
   formule:
     une de ces conditions:
       - est présent chauffage
@@ -680,10 +698,10 @@ logement . chauffage . gaz . consommation estimée via le coût . saisie:
   unité: €/mois
 
 logement . chauffage . gaz . consommation estimée via le coût . facteur:
-  DLUO: 01/11/2026
+  DLUO: 01/11/2027
   titre: Coût du kWh de gaz
   unité: €/kWh
-  formule: 0.164
+  formule: 0.20626
   description: |
     C'est le facteur qui nous permet de passer du prix payé par le ménage à la consommation en kWh.
 
@@ -804,18 +822,22 @@ logement . chauffage . biogaz . part:
   unité: '%'
 
 logement . chauffage . bouteille gaz:
+  public: oui
   icônes: 🛢️
   titre: Bouteille de gaz
+  formule:
+    somme:
+      - empreinte bouteille gaz / habitants
   unité: kgCO2e
 
-logement . chauffage . bouteille gaz . empreinte:
+logement . chauffage . empreinte bouteille gaz:
   titre: Empreinte de la consommation de bouteilles de gaz
   applicable si: bouteille gaz . présent
   formule:
     variations:
       - si: saisie précision consommation = 'conso exactes'
-        alors: empreinte bouteille * consommation
-      - sinon: empreinte bouteille * consommation moyenne réelle
+        alors: bouteille gaz . empreinte bouteille * bouteille gaz . consommation
+      - sinon: bouteille gaz . empreinte bouteille * bouteille gaz . consommation moyenne réelle
   unité: kgCO2e
 
 logement . chauffage . bouteille gaz . présent:
@@ -910,20 +932,31 @@ logement . chauffage . empreinte propane:
   note: Base Empreinte - Propane/inclus maritime (2020).
 
 logement . chauffage . citerne propane:
+  public: oui
   icônes: 🚛
   titre: Gaz propane en citerne
+  valeur: empreinte énergie selon mode
+  contexte:
+    empreinte énergie: empreinte citerne propane
+    empreinte énergie moyenne française: empreinte moyenne française
   unité: kgCO2e
 
-logement . chauffage . citerne propane . empreinte:
+logement . chauffage . citerne propane . empreinte moyenne française:
+  titre: Empreinte moyenne de la consommation de gaz propane en citerne
+  formule: parc français . CEREN . surface . part GPL * parc français . chauffage . empreinte GPL par m2 * logement . surface
+  unité: kgCO2e
+
+logement . chauffage . empreinte citerne propane:
   titre: Empreinte de la consommation de gaz propane en citerne
   applicable si:
     toutes ces conditions:
       - est défini: citerne propane . présent
       - citerne propane . présent
-  formule: empreinte propane * consommation
+  formule: empreinte propane * citerne propane . consommation
   unité: kgCO2e
 
 logement . chauffage . citerne propane . présent:
+  public: oui
   formule:
     une de ces conditions:
       - est présent chauffage
@@ -1072,11 +1105,11 @@ logement . chauffage . citerne propane . consommation estimée via le coût . sa
   unité: €/mois
 
 logement . chauffage . citerne propane . consommation estimée via le coût . facteur:
-  formule: 2.417
+  formule: 2.438
   unité: €/kg
   note: |
     Selon les informations agrégées par le site [Selectra](https://lepropane.com/citernes/prix/cours),
-    le prix du propane en citerne est en moyenne de 2417€ par tonne (mais très variable selon le fournisseur).
+    le prix du propane en citerne est en moyenne de 2438€ par tonne (mais très variable selon le fournisseur).
 
 logement . chauffage . citerne propane . énergie par kg:
   formule: 46 MJ/kg * 1.111 / 3.6 MJ/kWh
@@ -1094,20 +1127,31 @@ logement . chauffage . citerne propane . énergie par kg:
     ![](https://user-images.githubusercontent.com/55186402/224318088-78940efa-2201-407f-9905-545b2f3e09d8.png)
 
 logement . chauffage . fioul:
+  public: oui
   icônes: 🛢
   titre: Fioul domestique
   unité: kgCO2e
+  valeur: empreinte énergie selon mode
+  contexte:
+    empreinte énergie: empreinte fioul
+    empreinte énergie moyenne française: empreinte moyenne française
 
-logement . chauffage . fioul . empreinte:
+logement . chauffage . fioul . empreinte moyenne française:
+  titre: Empreinte moyenne de la consommation de fioul
+  formule: parc français . CEREN . surface . part fioul * parc français . chauffage . empreinte fioul par m2 * logement . surface
+  unité: kgCO2e
+
+logement . chauffage . empreinte fioul:
   titre: Empreinte de la consommation de fioul domestique
   applicable si:
     toutes ces conditions:
       - est défini: fioul . présent
       - fioul . présent
-  formule: consommation * intensité carbone fioul litre
+  formule: fioul . consommation * intensité carbone fioul litre
   unité: kgCO2e
 
 logement . chauffage . fioul . présent:
+  public: oui
   formule:
     une de ces conditions:
       - est présent chauffage
@@ -1235,13 +1279,13 @@ logement . chauffage . fioul . consommation estimée via le coût . saisie:
   unité: €/mois
 
 logement . chauffage . fioul . consommation estimée via le coût . facteur:
-  formule: 1.439
+  formule: 1.688
   unité: €/l
   note: |
     Cette formule nous permet de passer des €/mois aux litres/an.
 
     Source : Prix moyens mensuels de vente au détail en métropole - Fioul domestique : 1.000 litres (livré à domicile), disponible [sur le site de l'INSEE](https://www.insee.fr/fr/statistiques/serie/000442573).
-    Donnée calculée : moyenne des 6 derniers mois. Actualisé en juin 2026.
+    Donnée calculée : moyenne des 6 derniers mois. Actualisé en novembre 2026.
 
 logement . chauffage . fioul kWh au litre:
   formule: 0.1014
@@ -1257,11 +1301,24 @@ logement . chauffage . intensité carbone fioul litre:
   note: Facteur d'émission issu de la Base Empreinte (Fioul domestique France continental).
 
 logement . chauffage . bois:
+  public: oui
   titre: Bois ou granulés
   icônes: 🪵
+  valeur: empreinte énergie selon mode
+  contexte:
+    empreinte énergie: empreinte bois
+    empreinte énergie moyenne française: empreinte moyenne française
   unité: kgCO2e
 
-logement . chauffage . bois . empreinte:
+logement . chauffage . bois . empreinte moyenne française:
+  titre: Empreinte moyenne de la consommation de bois
+  formule:
+    somme:
+      - parc français . CEREN . surface . part bois * logement . surface * parc français . chauffage . empreinte buches par m2 / 2
+      - parc français . CEREN . surface . part bois * logement . surface * parc français . chauffage . empreinte granulés par m2 / 2
+  unité: kgCO2e
+
+logement . chauffage . empreinte bois:
   titre: Empreinte de la consommation de bois
   applicable si:
     toutes ces conditions:
@@ -1271,12 +1328,12 @@ logement . chauffage . bois . empreinte:
     variations:
       - si:
           une de ces conditions:
-            - type . bûches
-            - type . granulés
+            - bois . type . bûches
+            - bois . type . granulés
         alors:
           somme:
-            - type . bûches . consommation * bois . fe bûches réel
-            - type . granulés . consommation * bois . fe granulés réel
+            - bois . type . bûches . consommation * bois . fe bûches réel
+            - bois . type . granulés . consommation * bois . fe granulés réel
       - sinon: bois . empreinte moyenne
   unité: kgCO2e
 
@@ -1303,9 +1360,11 @@ logement . chauffage . bois . présent:
       - est présent ecs
 
 logement . chauffage . bois . est présent chauffage:
-  une de ces conditions:
-    - chauffage . principal = "bois"
-    - chauffage . collectif = "bois"
+  public: oui
+  formule:
+    une de ces conditions:
+      - chauffage . principal = "bois"
+      - chauffage . collectif = "bois"
 
 logement . chauffage . bois . est présent appoint:
   formule:
@@ -1314,6 +1373,7 @@ logement . chauffage . bois . est présent appoint:
       - appoint . bois . présent
 
 logement . chauffage . bois . est présent ecs:
+  public: oui
   formule:
     une de ces conditions:
       - chauffage . principal . ecs = "bois"
@@ -1524,33 +1584,10 @@ logement . chauffage . bois . type . granulés . consommation estimée via le co
     Cette formule nous permet de passer des €/mois aux kWh/an : le kWh coût x centimes par mois sur 12 mois.
 
 logement . chauffage . bois . type . granulés . prix tonne:
-  formule:
-    moyenne:
-      - granulés vrac . prix tonne
-      - granulés sac . prix tonne
-  unité: €/tonne
-
-logement . chauffage . bois . type . granulés vrac:
-logement . chauffage . bois . type . granulés vrac . prix tonne:
-  formule: 412
+  formule: 411
   unité: €/tonne
   note: |
-    Nous utilisions précédemment un chiffre issu de l'étude ADEME [Enquête sur les prix des combustibles bois en 2023](https://librairie.ademe.fr/energies/7508-enquete-sur-les-prix-des-combustibles-bois-en-2023.html), page 10 du rapport complet.
-    Granulés vrac, prix livré, T3 2023.
-
-    Cependant, au vu de la [volatilité des prix depuis quelques années](https://www.insee.fr/fr/statistiques/serie/011815863#Graphique), nous lui préférons dorénavant un prix actualisé.
-
-    Nous utilisons donc le prix moyen [fourni par Selectra](https://selectra.info/energie/bois/granules-pellets/prix) pour une tonne de pellets.
-
-    Dernière actualisation : juin 2026.
-
-logement . chauffage . bois . type . granulés sac:
-logement . chauffage . bois . type . granulés sac . prix tonne:
-  formule: 552
-  unité: €/tonne
-  note: |
-    Chiffre issu de l'étude ADEME [Enquête sur les prix des combustibles bois en 2023](https://librairie.ademe.fr/energies/7508-enquete-sur-les-prix-des-combustibles-bois-en-2023.html), page 10 du rapport complet.
-    Granulés sac vendu au détail, prix livré, T3 2023.
+    Chiffre issu de l'étude ADEME [Enquête sur les prix des combustibles bois en 2025](https://librairie.ademe.fr/energies/9748-enquete-sur-les-prix-des-combustibles-bois-en-2025.html).
 
 logement . chauffage . bois . type . granulés . intensité énergétique:
   formule: 4600 kWh/tonne / 1000 kg/tonne
@@ -1612,14 +1649,12 @@ logement . chauffage . bois . type . bûches . consommation précise en stère:
       - type . bûches
       - saisie précision consommation = 'conso exactes'
   par défaut: consommation moyenne réelle / intensité énergétique
-  question: Quelle la consommation annuelle de bois en bûches de votre foyer ?
+  question: Quelle est la consommation annuelle de bûches de votre foyer ?
   aide: logement . chauffage . bois . type . bûches . consommation estimée via le coût . saisie
   plancher: 0
   plafond: 150
   description: |
     La consommation de bois de chauffage se compte traditionnellement en stères, ce qui correspond approximativement à un mètre cube de bûches.
-
-    ![](https://upload.wikimedia.org/wikipedia/commons/7/7c/Raummeter_hg.jpg)
   unité: stère
 
 logement . chauffage . bois . type . bûches . consommation via DPE:
@@ -1679,15 +1714,10 @@ logement . chauffage . bois . type . bûches . consommation estimée via le coû
   note: Cette formule nous permet de passer des €/mois au nombre de stères par an.
 
 logement . chauffage . bois . type . bûches . prix stère:
-  formule: 98.56
+  formule: 92
   unité: €/stère
   note: |
-    Nous utilisions précédemment un chiffre issu de l'étude ADEME [Enquête sur les prix des combustibles bois en 2023](https://librairie.ademe.fr/energies/7508-enquete-sur-les-prix-des-combustibles-bois-en-2023.html), page 10 du rapport complet.
-    Bûches de 33 cm, prix livré, T3 2023.
-
-    Néanmoins, au vu de l'inflation, il nous a semblé plus juste de chercher un prix actualisé. En l'absence de donnée officielle (État, INSEE...), nous faisons le choix d'utiliser [la moyenne fournie par le site bois de chauffage - énergie](https://bois-de-chauffage-energie.fr/prix-bois-de-chauffage/), moyenne calculée sur 379 prix relevés nationalement.
-
-    Nous moyennons les chiffres des 6 derniers mois pour obtenir une moyenne sur la période. Dernière actualisation en juin 2026.
+    Chiffre issu de l'étude ADEME [Enquête sur les prix des combustibles bois en 2025](https://librairie.ademe.fr/energies/9748-enquete-sur-les-prix-des-combustibles-bois-en-2025.html).
 
 logement . chauffage . bois . type . bûches . intensité énergétique:
   formule: 1710
@@ -1703,10 +1733,18 @@ logement . chauffage . bois . fe bûches:
 
 logement . chauffage . bois . fe bûches réel:
   formule:
-    moyenne:
-      - fe poêle bûches * système . poêle bûches . présent
-      - fe poêle bûches * système . foyer ouvert . présent
-      - fe chaudière bûches * système . chaudière bûches . présent
+    variations:
+      - si:
+          toutes ces conditions:
+            - est défini: système . poêle bûches . présent
+            - est défini: système . chaudière bûches . présent
+            - est défini: système . foyer ouvert . présent
+        alors:
+          moyenne:
+            - fe poêle bûches * système . poêle bûches . présent
+            - fe poêle bûches * système . foyer ouvert . présent
+            - fe chaudière bûches * système . chaudière bûches . présent
+      - sinon: fe poêle bûches
   note: |
     Faute de facteur d'émission pour les foyers ouverts dans la Base Empreinte, nous faisons l'hypothèse que leur facteur d'émission est équivalent à celui des poêles à bûches même si leur performance de combustion est plus faible et qu'il y a sans doute un impact davantage néfaste pour le climat.
   unité: kgCO2e/kWh
@@ -1720,9 +1758,16 @@ logement . chauffage . bois . fe granulés:
 
 logement . chauffage . bois . fe granulés réel:
   formule:
-    moyenne:
-      - fe poêle granulés * système . poêle granulés . présent
-      - fe chaudière granulés * système . chaudière granulés . présent
+    variations:
+      - si:
+          toutes ces conditions:
+            - est défini: système . poêle granulés . présent
+            - est défini: système . chaudière granulés . présent
+        alors:
+          moyenne:
+            - fe poêle granulés * système . poêle granulés . présent
+            - fe chaudière granulés * système . chaudière granulés . présent
+      - sinon: fe poêle granulés
   unité: kgCO2e/kWh
 
 logement . chauffage . bois . fe poêle bûches:
@@ -1766,17 +1811,27 @@ logement . chauffage . bois . fe chaudière granulés:
     Il est donc probable que ce facteur d'émission sous-estime légèrement l'impact GES de la consommation d'un kWh de bois bûche en ne prenant pas en compte les émissions de méthane imbrulé.
 
 logement . chauffage . réseau de chaleur:
+  public: oui
   icônes: 🏭
   titre: Réseau de chaleur
+  valeur: empreinte énergie selon mode
+  contexte:
+    empreinte énergie: empreinte réseau de chaleur
+    empreinte énergie moyenne française: empreinte moyenne française
   unité: kgCO2e
 
-logement . chauffage . réseau de chaleur . empreinte:
+logement . chauffage . réseau de chaleur . empreinte moyenne française:
+  titre: Empreinte moyenne de la consommation via réseau de chaleur
+  formule: parc français . CEREN . surface . part réseau de chaleur * parc français . chauffage . empreinte réseau de chaleur par m2 * logement . surface
+  unité: kgCO2e
+
+logement . chauffage . empreinte réseau de chaleur:
   titre: Empreinte de la consommation de gaz via réseau de chaleur
   applicable si:
     toutes ces conditions:
       - est défini: réseau de chaleur . présent
       - réseau de chaleur . présent
-  formule: consommation * intensité carbone
+  formule: réseau de chaleur . consommation * réseau de chaleur . intensité carbone
   unité: kgCO2e
 
 logement . chauffage . réseau de chaleur . présent:
@@ -1933,6 +1988,7 @@ logement . chauffage . chauffe eau solaire:
   titre: Chauffe-eau solaire
 
 logement . chauffage . chauffe eau solaire . présent:
+  public: oui
   formule:
     une de ces conditions:
       - toutes ces conditions:
@@ -1951,3 +2007,150 @@ logement . chauffage . chauffe eau solaire . taux réduction ecs:
     En moyenne, un chauffe-eau solaire individuel (CESI) permet de couvrir 60% des besoins en eau chaude sanitaire (voir [cet article de l'ADEME](https://agirpourlatransition.ademe.fr/particuliers/maison/chauffage/chauffer-leau-solei)). On évite donc une part des consommations d'énergie liées à l'eau chaude sanitaire. Cette valeur est utilisée uniquement dans le cas où l'utilisateur⋅ice ne connaît pas précisément ses consommations d'énergie, et pour les énergies permettant de chauffer l'eau chaude sanitaire à savoir l'électricité, le gaz, le fioul et le réseau de chaleur.
   formule: 60%
   unité: '%'
+
+logement . chauffage . empreinte énergie:
+  note: variable de calcul pour "empreinte énergie selon mode"
+logement . chauffage . empreinte énergie moyenne française:
+  note: variable de calcul pour "empreinte énergie selon mode"
+logement . chauffage . empreinte énergie selon mode:
+  formule:
+    somme:
+      - variations:
+          - si:
+              toutes ces conditions:
+                - est défini: chauffage . mode
+                - chauffage . mode = "individuel"
+                - est défini: chauffage . principal
+            alors: empreinte énergie / habitants
+          - si:
+              toutes ces conditions:
+                - est défini: chauffage . mode
+                - chauffage . mode = "collectif"
+            alors:
+              valeur: empreinte énergie / habitants
+              contexte:
+                logement . chauffage . saisie précision consommation: "'aide'"
+                logement . chauffage . précision consommation . ressenti: "'moyen'"
+          - si:
+              toutes ces conditions:
+                - est défini: chauffage . mode
+                - chauffage . mode = "pas de chauffage"
+            alors: 0
+          - sinon: empreinte énergie moyenne française / habitants
+
+logement . chauffage . consommation énergie au m2 équivalente:
+  public: oui
+  formule:
+    variations:
+      - si:
+          est défini: logement . chauffage . mode
+        alors:
+          produit:
+            - consommation totale
+            - 1 / logement . surface
+      - sinon: consommation par défaut au m2
+  unité: kWh/m2
+  avec:
+    DPE équivalent:
+      formule:
+        variations:
+          - si: consommation énergie au m2 équivalente <= 70
+            alors: "'A'"
+          - si: consommation énergie au m2 équivalente <= 110
+            alors: "'B'"
+          - si: consommation énergie au m2 équivalente <= 180
+            alors: "'C'"
+          - si: consommation énergie au m2 équivalente <= 250
+            alors: "'D'"
+          - si: consommation énergie au m2 équivalente <= 330
+            alors: "'E'"
+          - si: consommation énergie au m2 équivalente <= 420
+            alors: "'F'"
+          - sinon: "'G'"
+    consommation par défaut au m2:
+      formule:
+        somme:
+          - consommation totale . part DPE électricité * parc français . CEREN . surface . part électricité * parc français . CEREN . chauffage . consommation électricité par m2 / logement . électricité . consommation via DPE par m2 . ratio énergie primaire finale
+          - consommation totale . part DPE gaz * parc français . CEREN . surface . part gaz * parc français . CEREN . chauffage . consommation gaz par m2
+          - consommation totale . part DPE fioul * parc français . CEREN . surface . part fioul * parc français . CEREN . chauffage . consommation fioul par m2
+          - consommation totale . part DPE bois * parc français . CEREN . surface . part bois * parc français . CEREN . chauffage . consommation bois par m2
+          - consommation totale . part DPE réseau de chaleur * parc français . CEREN . surface . part réseau de chaleur * parc français . CEREN . chauffage . consommation réseau de chaleur par m2
+          - consommation totale . part DPE GPL * parc français . CEREN . surface . part GPL * parc français . CEREN . chauffage . consommation GPL par m2
+    consommation totale:
+      formule:
+        somme:
+          - électricité
+          - gaz
+          - fioul
+          - bois
+          - réseau de chaleur
+          - citerne propane
+      avec:
+        électricité:
+          applicable si: logement . chauffage . électricité . présent
+          formule:
+            produit:
+              - logement . électricité . consommation totale / logement . électricité . consommation via DPE par m2 . ratio énergie primaire finale
+              - part DPE électricité
+        part DPE électricité:
+          formule:
+            somme:
+              - parc français . CEREN . chauffage . part chauffage air électricité
+              - parc français . CEREN . chauffage . part ecs électricité
+              - (-1) * logement . chauffage . chauffe eau solaire . présent * logement . chauffage . chauffe eau solaire . taux réduction ecs * parc français . CEREN . chauffage . part ecs électricité
+              - parc français . CEREN . part climatisation électricité
+        gaz:
+          formule:
+            produit:
+              - logement . chauffage . gaz . consommation
+              - part DPE gaz
+        part DPE gaz:
+          formule:
+            somme:
+              - parc français . CEREN . chauffage . part chauffage air gaz
+              - parc français . CEREN . chauffage . part ecs gaz
+        fioul:
+          formule:
+            produit:
+              - logement . chauffage . fioul . consommation / logement . chauffage . fioul kWh au litre
+              - part DPE fioul
+        part DPE fioul:
+          formule:
+            somme:
+              - parc français . CEREN . chauffage . part chauffage air fioul
+              - parc français . CEREN . chauffage . part ecs fioul
+        bois:
+          formule:
+            produit:
+              - logement . chauffage . bois . type . bûches . consommation + logement . chauffage . bois . type . granulés . consommation
+              - part DPE bois
+        part DPE bois:
+          formule:
+            somme:
+              - parc français . CEREN . chauffage . part chauffage air bois
+              - parc français . CEREN . chauffage . part ecs bois
+        réseau de chaleur:
+          formule:
+            produit:
+              - logement . chauffage . réseau de chaleur . consommation
+              - part DPE réseau de chaleur
+        part DPE réseau de chaleur:
+          formule:
+            somme:
+              - parc français . CEREN . chauffage . part chauffage air réseau de chaleur
+              - parc français . CEREN . chauffage . part ecs réseau de chaleur
+        citerne propane:
+          formule:
+            produit:
+              - logement . chauffage . citerne propane . consommation * logement . chauffage . citerne propane . énergie par kg
+              - part DPE citerne propane
+        part DPE citerne propane: part DPE gaz
+        part DPE GPL:
+          formule:
+            somme:
+              - parc français . CEREN . chauffage . part chauffage air GPL
+              - parc français . CEREN . chauffage . part ecs GPL
+
+logement . chauffage . DPE équivalent:
+  public: oui
+  valeur: logement . chauffage . consommation énergie au m2 équivalente . DPE équivalent

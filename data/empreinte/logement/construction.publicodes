@@ -1,8 +1,14 @@
 logement . construction:
-  DLUO: 01/07/2026
+  public: oui
+  DLUO: 01/03/2027
   non applicable si: métrique != "carbone"
   icônes: 🧱
-  formule: surface * empreinte amortie / habitants
+  formule:
+    somme:
+      - base
+      - rafraichissement
+      - rénovation
+      - artificialisation sols
   note: |
     Dans une première approche, Nos Gestes Climat considérait qu'un logement était amorti entièrement au bout de 50 ans, sans considérer les travaux de rafraîchissement et de rénovation. Nous avons décidé de revoir notre copie pour prendre en compte ces éléments.
 
@@ -13,16 +19,11 @@ logement . construction:
 
     Cette étude proposait également de nouveaux facteurs d'émission pour la construction des logements. Néanmoins, ces données sourcées "ADEME" ne se rapportent à aucune étude permettant de les justifier et les utiliser avec confiance. Nous avons donc choisi de suivre les chiffres issues des recommandations de la [loi RE2020](https://www.ecologie.gouv.fr/politiques-publiques/reglementation-environnementale-re2020) même si elle concerne les nouveaux bâtiments, et que par nature, sous estiment à piori les émissions liées à la construction de bâtiments plus anciens.
 
-logement . construction . empreinte amortie:
-  formule:
-    somme:
-      - base
-      - rafraichissement
-      - rénovation
-      - artificialisation sols
-  unité: kgCO2e/m2
-
 logement . construction . base:
+  public: oui
+  formule: logement . surface * logement . construction . base . par m2 / logement . habitants
+
+logement . construction . base . par m2:
   formule:
     variations:
       - si: logement . âge équivalent < plafond
@@ -68,6 +69,10 @@ logement . construction . base . amortissement:
     La durée de vie d'un bâtiment est fixée à 50 ans (voir la [documentation de la base empreinte, onglet Achats de bien/ Bâtiments](https://prod-basecarbonesolo.ademe-dri.fr/documentation/UPLOAD_DOC_FR/)). Si le logement est rénové ou isolé, nous faisons l'hypothèse que cette durée est rallongée de 25 ans.
 
 logement . construction . rafraichissement:
+  public: oui
+  formule: logement . surface * logement . construction . rafraichissement . par m2 / logement . habitants
+
+logement . construction . rafraichissement . par m2:
   titre: Travaux de rafraîchissement
   icônes: 🎨
   formule: 40 kgCO2e/m2 / amortissement
@@ -85,65 +90,69 @@ logement . construction . rafraichissement . amortissement:
   formule: 10
 
 logement . construction . rénovation:
+  public: oui
+  formule: logement . surface * logement . construction . rénovation . par m2 / logement . habitants
+
+logement . construction . rénovation . par m2:
   formule:
     variations:
       - si: logement . propriétaire = 'propriétaire'
-        alors: travaux de rénovation / amortissement
-      - sinon: rénovation . travaux . rénovation / rénovation . amortissement
+        alors: travaux / amortissement
+      - sinon:
+          valeur: travaux / amortissement
+          contexte:
+            rénovation . travaux . embelissement . présent: oui
+            rénovation . travaux . isolation . présent: non
+            rénovation . travaux . chauffage . présent: non
+            rénovation . travaux . extension . présent: non
   note: |
     Par défaut, et donc pour les locataires, on considère que des travaux de rénovation ont été réalisés tous les 25 ans.
-
-logement . construction . rénovation . seuil:
-  titre: Âge seuil pour la rénovation
-  formule: 10
 
 logement . construction . rénovation . amortissement:
   formule: 50
 
 logement . construction . travaux de rénovation:
-  applicable si:
-    toutes ces conditions:
-      - logement . propriétaire = 'propriétaire'
-      - logement . âge équivalent > rénovation . seuil
+  applicable si: logement . propriétaire = 'propriétaire'
   question: Des travaux de rénovation ont-ils été réalisés dans votre logement (hors rafraîchissement) sur les 25 dernières années ?
   mosaique:
     type: selection
     options:
-      - rénovation . travaux . rénovation . présent
+      - rénovation . travaux . embelissement . présent
       - rénovation . travaux . isolation . présent
       - rénovation . travaux . chauffage . présent
       - rénovation . travaux . extension . présent
     option aucun: aucun
+
+logement . construction . rénovation . travaux:
   formule:
     somme:
-      - rénovation . travaux . rénovation
+      - rénovation . travaux . embelissement
       - rénovation . travaux . isolation
       - rénovation . travaux . chauffage
       - rénovation . travaux . extension
 
-logement . construction . rénovation . travaux:
 logement . construction . rénovation . travaux . travaux réalisés:
   titre: L'utilisateur a-t-il réalisé des travaux ?
   formule:
     une de ces conditions:
-      - rénovation . présent
+      - embelissement . présent
       - isolation . présent
   note: |
     Cette variable est utilisée pour ajuster la durée d'amortissement de la construction de base. Si des travaux de rénovation ou d'isolation ont été réalisés, on considère que la durée d'amortissement de la construction est rallongée de 25 ans.
 
-logement . construction . rénovation . travaux . rénovation:
-  titre: Rénovation
+logement . construction . rénovation . travaux . embelissement:
+  titre: Embellissement et aménagement
   description: Agencement des pièces, sols…
   icônes: 🛠
-  applicable si: rénovation . présent
+  applicable si: embelissement . présent
   formule: 235
   unité: kgCO2e/m2
   note: |
     Ce facteur d'émission est issu d'une [étude croisée entre CentraleSupélec et l'Observatoire de l'Immobilier Durable (OID)](https://www.architectes.org/actualites/quel-est-le-poids-carbone-des-logements-avec-ou-sans-renovation-92667).
 
-logement . construction . rénovation . travaux . rénovation . présent:
-  question: Avez-vous réalisé des travaux de rénovation (second d'oeuvre) ?
-  par défaut: oui
+logement . construction . rénovation . travaux . embelissement . présent:
+  question: Avez-vous réalisé des travaux d'embellissement ou d'aménagement (second d'oeuvre) ?
+  par défaut: logement . âge équivalent > 10 ans
 
 logement . construction . rénovation . travaux . isolation:
   titre: Isolation
@@ -156,6 +165,7 @@ logement . construction . rénovation . travaux . isolation:
     Ce facteur d'émission est issu d'une [étude croisée entre CentraleSupélec et l'Observatoire de l'Immobilier Durable (OID)](https://www.architectes.org/actualites/quel-est-le-poids-carbone-des-logements-avec-ou-sans-renovation-92667).
 
 logement . construction . rénovation . travaux . isolation . présent:
+  public: oui
   question: Avez-vous réalisé des travaux d'isolation ?
   par défaut: non
 
@@ -169,6 +179,7 @@ logement . construction . rénovation . travaux . chauffage:
     Ce facteur d'émission est issu d'une [étude croisée entre CentraleSupélec et l'Observatoire de l'Immobilier Durable (OID)](https://www.architectes.org/actualites/quel-est-le-poids-carbone-des-logements-avec-ou-sans-renovation-92667).
 
 logement . construction . rénovation . travaux . chauffage . présent:
+  public: oui
   question: Avez-vous changé de système de chauffage ?
   par défaut: non
 
@@ -180,7 +191,7 @@ logement . construction . rénovation . travaux . extension:
   applicable si: extension . présent
   formule:
     variations:
-      - si: logement . âge équivalent > logement . construction . base . plafond
+      - si: logement . âge équivalent >= logement . construction . base . plafond
         alors: ratio * logement . construction . base . maison
       - sinon: 0
   note: |
@@ -196,6 +207,7 @@ logement . construction . rénovation . travaux . extension . ratio:
   plafond: 0.3
 
 logement . construction . rénovation . travaux . extension . taille:
+  applicable si: extension . présent
   question: Quelle est la taille de l'extension réalisée (en m²) ?
   par défaut: 0.2 * logement . surface
   plancher: 1
@@ -204,6 +216,10 @@ logement . construction . rénovation . travaux . extension . taille:
   note: En moyenne, on considère que l'extension représente 20% de la surface du logement (le max étant fixé à 30%).
 
 logement . construction . artificialisation sols:
+  public: oui
+  formule: logement . surface * logement . construction . artificialisation sols . par m2 / logement . habitants
+
+logement . construction . artificialisation sols . par m2:
   titre: Artificialisation des sols des logements récents
   applicable si: logement . est une maison
   formule:
