@@ -1733,10 +1733,18 @@ logement . chauffage . bois . fe bûches:
 
 logement . chauffage . bois . fe bûches réel:
   formule:
-    moyenne:
-      - fe poêle bûches * système . poêle bûches . présent
-      - fe poêle bûches * système . foyer ouvert . présent
-      - fe chaudière bûches * système . chaudière bûches . présent
+    variations:
+      - si:
+          toutes ces conditions:
+            - est défini: système . poêle bûches . présent
+            - est défini: système . chaudière bûches . présent
+            - est défini: système . foyer ouvert . présent
+        alors:
+          moyenne:
+            - fe poêle bûches * système . poêle bûches . présent
+            - fe poêle bûches * système . foyer ouvert . présent
+            - fe chaudière bûches * système . chaudière bûches . présent
+      - sinon: fe poêle bûches
   note: |
     Faute de facteur d'émission pour les foyers ouverts dans la Base Empreinte, nous faisons l'hypothèse que leur facteur d'émission est équivalent à celui des poêles à bûches même si leur performance de combustion est plus faible et qu'il y a sans doute un impact davantage néfaste pour le climat.
   unité: kgCO2e/kWh
@@ -1750,9 +1758,16 @@ logement . chauffage . bois . fe granulés:
 
 logement . chauffage . bois . fe granulés réel:
   formule:
-    moyenne:
-      - fe poêle granulés * système . poêle granulés . présent
-      - fe chaudière granulés * système . chaudière granulés . présent
+    variations:
+      - si:
+          toutes ces conditions:
+            - est défini: système . poêle granulés . présent
+            - est défini: système . chaudière granulés . présent
+        alors:
+          moyenne:
+            - fe poêle granulés * système . poêle granulés . présent
+            - fe chaudière granulés * système . chaudière granulés . présent
+      - sinon: fe poêle granulés
   unité: kgCO2e/kWh
 
 logement . chauffage . bois . fe poêle bûches:
