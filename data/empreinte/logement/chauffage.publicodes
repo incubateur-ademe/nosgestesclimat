@@ -264,12 +264,6 @@ logement . chauffage . appoint:
     bouteille gaz cuisson . présent:
       question: Utilisez-vous une bouteille de gaz pour la cuisson au sein de votre logement ?
 
-logement . chauffage . empreinte totale collectif:
-  formule: empreinte totale
-  contexte:
-    saisie précision consommation: "'aide'"
-    précision consommation . ressenti: "'moyen'"
-
 logement . chauffage . empreinte totale:
   formule:
     somme:
@@ -855,9 +849,12 @@ logement . chauffage . empreinte bouteille gaz:
   formule:
     variations:
       - si:
-          une de ces conditions:
-            - saisie précision consommation = 'conso exactes'
-            - saisie précision consommation = 'conso via factures'
+          toutes ces conditions:
+            - est défini: chauffage . mode
+            - chauffage . mode = "individuel"
+            - une de ces conditions:
+                - saisie précision consommation = 'conso exactes'
+                - saisie précision consommation = 'conso via factures'
         alors: bouteille gaz . empreinte bouteille * bouteille gaz . consommation
       - sinon: bouteille gaz . empreinte bouteille * bouteille gaz . consommation moyenne réelle
   unité: kgCO2e
