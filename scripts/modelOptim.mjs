@@ -49,7 +49,13 @@ const rulesToKeep = [
   'logement . climatisation . sans PAC air air',
   'logement . climatisation . sans PAC air air . climatiseurs fixes',
   'logement . climatisation . sans PAC air air . climatiseurs mobiles',
-  'logement . climatisation . avec PAC air air'
+  'logement . climatisation . avec PAC air air',
+  // These two rules carry an `applicable si` that their `avec` children inherit.
+  // Folded away, the children are serialized on their own and lose that
+  // conditionnal applicability: they then return a value (0, or the climatisation
+  // usage) where the base model returns 'non applicable'.
+  'actions . logement . logement frais sans clim',
+  'actions . mobilités . vacances en train'
 ]
 
 // Rule names which should be avoided in the optimized model.

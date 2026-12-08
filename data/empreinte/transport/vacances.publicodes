@@ -72,7 +72,8 @@ transport . vacances . caravane . usage réel:
 
 transport . vacances . caravane . surconsommation:
   formule: voiture . usage au kilomètre * ratio surconsommation
-
+  contexte:
+    transport . voiture . motorisation: "'thermique'"
 transport . vacances . caravane . ratio surconsommation:
   formule: 0.25
   note: |
@@ -103,7 +104,6 @@ transport . vacances . caravane . construction:
   formule: voiture . barème construction . barème thermique . empreinte par kg * caravane . poids
   unité: kgCO2e
   note: |
-    On extrapole l'impact de la fabrication d'une caravane car à partir d'un ratio sur le poids et en considérant les données de construction "Berline" (6300 kgCO2e et 1500 kg)
     Source Figure 6 et tableau 1 [FNH-Carbone4](https://europeanclimate.org/wp-content/uploads/2019/11/quelle-contribution-du-vehicule-electrique-a-la-transition-ecologique-en-france.pdf)
     On considère un poids de 750 kg pour une caravane.
 
@@ -291,3 +291,45 @@ transport . vacances . bateau plaisance . propriétaire:
   question: Possédez-vous un bateau de plaisance (voilier ou à moteur) ?
   par défaut: non
   inactif: oui
+
+transport . vacances . van électrique:
+
+transport . vacances . van électrique . usage au km:
+  valeur: transport . voiture . usage au kilomètre
+  unité: kgCO2e/km
+  contexte:
+    transport . voiture . utilisateur: "'propriétaire'"
+    transport . voiture . motorisation: "'électrique'"
+    transport . voiture . gabarit: "'VUL'"
+
+transport . vacances . van électrique . construction au km:
+  formule: transport . voiture . construction au kilomètre
+  unité: kgCO2e/km
+  contexte:
+    transport . voiture . utilisateur: "'propriétaire'"
+    transport . voiture . motorisation: "'électrique'"
+    transport . voiture . gabarit: "'VUL'"
+    transport . voiture . gabarit . VUL . poids: 3000 kg
+    transport . voiture . durée de vie en km: 230000
+
+transport . vacances . camping car électrique:
+
+transport . vacances . camping car électrique . usage au km:
+  valeur: transport . voiture . usage au kilomètre
+  unité: kgCO2e/km
+  contexte:
+    transport . voiture . utilisateur: "'propriétaire'"
+    transport . voiture . motorisation: "'électrique'"
+    transport . voiture . gabarit: "'VUL'"
+    transport . voiture . électrique . consommation aux 100: 33 kWh/centkm
+
+transport . vacances . camping car électrique . construction au km:
+  formule: transport . voiture . construction au kilomètre
+  unité: kgCO2e/km
+  contexte:
+    transport . voiture . utilisateur: "'propriétaire'"
+    transport . voiture . motorisation: "'électrique'"
+    transport . voiture . gabarit: "'VUL'"
+    transport . voiture . barème construction . barème électrique . batterie . capacité: 110 kWh
+    transport . voiture . gabarit . VUL . poids: 4200 kg
+    transport . voiture . durée de vie en km: 230000
