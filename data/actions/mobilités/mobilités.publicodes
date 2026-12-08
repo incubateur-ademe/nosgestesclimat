@@ -1,6 +1,32 @@
 actions . mobilités:
   valeur: transport
 
+actions . mobilités . usage au kilomètre:
+  formule:
+    variations:
+      - si:
+          toutes ces conditions:
+            - est défini: transport . voiture . utilisateur
+            - une de ces conditions:
+                - transport . voiture . utilisateur = 'propriétaire'
+                - transport . voiture . utilisateur = 'régulier non propriétaire'
+            - est défini: transport . voiture . motorisation
+        alors: transport . voiture . usage au kilomètre
+      - sinon: transport . voiture . usage au kilomètre moyen
+
+actions . mobilités . construction au kilomètre:
+  formule:
+    variations:
+      - si:
+          toutes ces conditions:
+            - est défini: transport . voiture . utilisateur
+            - une de ces conditions:
+                - transport . voiture . utilisateur = 'propriétaire'
+                - transport . voiture . utilisateur = 'régulier non propriétaire'
+            - est défini: transport . voiture . motorisation
+        alors: transport . voiture . construction au kilomètre
+      - sinon: transport . voiture . construction au kilomètre moyen
+
 actions . mobilités . calculs courts trajets:
   avec:
     seuil activation courts trajets:
@@ -92,7 +118,7 @@ actions . mobilités . petits trajets sans voiture:
       - transport . voiture . voyageurs >= 3
       - km mobilité douce par an > (calculs courts trajets . seuil activation courts trajets / 2)
       - heures bus par semaine + heures métro ou tram par semaine > 0.5
-  formule: (transport . voiture . construction au kilomètre + transport . voiture . usage au kilomètre) * calculs courts trajets . distance totale évitée / transport . voiture . voyageurs
+  formule: (actions . mobilités . construction au kilomètre + actions . mobilités . usage au kilomètre) * calculs courts trajets . distance totale évitée / transport . voiture . voyageurs
 
 actions . mobilités . transport en commun:
   titre: Privilégier les transports en commun au quotidien
@@ -115,7 +141,7 @@ actions . mobilités . transport en commun:
     gain empreinte au km:
       formule:
         somme:
-          - ratio usage voiture * (transport . voiture . usage au kilomètre + transport . voiture . construction au kilomètre) / transport . voiture . voyageurs
+          - ratio usage voiture * (actions . mobilités . usage au kilomètre + actions . mobilités . construction au kilomètre) / transport . voiture . voyageurs
           - ratio usage deux roues * transport . deux roues . empreinte au km
           - (-1) * impact par km transport commun
       note: On fait l'hypothèse que les trajets sont effectués seuls.
@@ -162,7 +188,7 @@ actions . mobilités . écoconduite:
     id: 14f89d9a-36b4-4047-8b92-0f829a544512
   applicable si: transport . voiture . km > 0
   non applicable si: profil . est mineur
-  formule: transport . voiture . usage au kilomètre * transport . voiture . km * réduction / transport . voiture . voyageurs
+  formule: actions . mobilités . usage au kilomètre * transport . voiture . km * réduction / transport . voiture . voyageurs
   avec:
     réduction:
       formule: 15%
@@ -202,7 +228,7 @@ actions . mobilités . covoiturage quotidien:
       - transport . voiture . utilisateur = 'jamais'
   note: |
     On considère que les trajets du quotidien sont réalisés avec une personne supplémentaire dans la voiture. Contrairement aux trajets 'longs', cette actions est ciblée et peut donc s'appliquer en ajoutant spécifiquement, en considérant que ces trajets sont solistes.
-  formule: (transport . voiture . usage au kilomètre + transport . voiture . construction au kilomètre) * calculs trajets quotidiens . distance totale évitée * (1 - 1 / nombre de voyageurs)
+  formule: (actions . mobilités . usage au kilomètre + actions . mobilités . construction au kilomètre) * calculs trajets quotidiens . distance totale évitée * (1 - 1 / nombre de voyageurs)
   avec:
     nombre de voyageurs:
       formule: 2
@@ -223,7 +249,7 @@ actions . mobilités . location voiture:
     D'après [l'enquête Nationale Autopartage 2025](https://librairie.ademe.fr/mobilite-et-transports/9344-enquete-nationale-autopartage-2025.html), l'adoption de l'autopartage permet à l'usager moyen de réduire ses déplacements en voiture de 750 à 2 000 km par an.
 
     On choisit la fourchette haute car nous sommes sur une estimation du potentiel de réduction maximale.
-  formule: ((transport . voiture . construction au kilomètre + transport . voiture . usage au kilomètre) / transport . voiture . voyageurs) * km évités
+  formule: ((actions . mobilités . construction au kilomètre + actions . mobilités . usage au kilomètre) / transport . voiture . voyageurs) * km évités
   avec:
     km évités:
       formule:
@@ -243,7 +269,7 @@ actions . mobilités . réduire vitesse autoroute:
     une de ces conditions:
       - transport . voiture . utilisateur = 'jamais'
       - profil . est mineur
-  formule: transport . voiture . usage au kilomètre * km autoroute * réduction / transport . voiture . voyageurs
+  formule: actions . mobilités . usage au kilomètre * km autoroute * réduction / transport . voiture . voyageurs
   note: |
     Le guide ADEME ["Comment consommer moins de carburant"](https://librairie.ademe.fr/mobilite-et-transports/5432-comment-consommer-moins-de-carburants-.html) indique que réduire sa vitesse de 10 km/h sur l'autoroute permet de réduire sa consommation de carburant de 1 à 3 litres sur un trajet de 500km.
   avec:
