@@ -54,9 +54,15 @@ importer!:
     - CEREN . chauffage . consommation bois . part appoint
     - CEREN . chauffage . consommation électricité hors PAC . part appoint
     - CEREN . chauffage . consommation électricité PAC . part appoint
+    - FE . poêle bûches
+    - FE . chaudière bûches
+    - FE . poêle granulés
+    - FE . chaudière granulés
+    - FE . fioul
+    - FE . réseau de chaleur
 
 parc français:
-  DLUO: 01/09/2026
+  DLUO: 01/09/2027
 
 parc français . surface moyenne:
   titre: Surface moyenne par logement
@@ -73,6 +79,14 @@ parc français . surface moyenne appartement:
 parc français . chauffage:
   note: |
     La consommation pour l'eau chaude sanitaire (ECS) et pour la cuisson sont également intégrées dans les consommations sous l'intitulé "chauffage".
+
+parc français . chauffage . rapport PCS PCI:
+  titre: Rapport PCS / PCI des combustibles
+  formule: 1.111
+  note: |
+    Les consommations du CEREN sont exprimées en énergie PCI (pouvoir calorifique inférieur).
+
+    Les facteurs d'émission des combustibles de la Base Empreinte sont exprimés en kWh PCI pour les combustibles liquides et solides (fioul, GPL, bois), mais en kWh PCS pour le gaz naturel. On convertit donc les consommations en PCS lorsque le facteur d'émission à appliquer est en PCS.
 
 parc français . chauffage . empreinte moyenne par m2:
   formule: empreinte moyenne par m2 hors électricité + empreinte électricité moyenne par m2
@@ -128,18 +142,16 @@ parc français . chauffage . empreinte électricité par m2:
   formule: CEREN . chauffage . consommation électricité par m2 * logement . électricité . intensité carbone équivalente
 
 parc français . chauffage . empreinte gaz par m2:
-  formule: CEREN . chauffage . consommation gaz par m2 * logement . chauffage . gaz . intensité carbone
+  formule: CEREN . chauffage . consommation gaz par m2 * rapport PCS PCI * logement . chauffage . gaz . intensité carbone
 
 parc français . chauffage . empreinte fioul par m2:
   formule: CEREN . chauffage . consommation fioul par m2 * intensité carbone fioul
   unité: kgCO2e/m2
 
 parc français . chauffage . empreinte fioul par m2 . intensité carbone fioul:
-  formule: 0.323 * 1.111
+  formule: parc français . FE . fioul
   unité: kgCO2e/kWh
   note: |
-    Documentation de la Base Empreinte: Rapport PCS/PCI = 1,111
-
     Base Empreinte : Fioul domestique (en kWh PCI)
 
 parc français . chauffage . empreinte buches par m2:
@@ -155,18 +167,18 @@ parc français . chauffage . empreinte réseau de chaleur par m2:
   unité: kgCO2e/m2
 
 parc français . chauffage . empreinte GPL par m2:
-  formule: CEREN . chauffage . consommation GPL par m2 * intensité carbone GPL
+  formule: CEREN . chauffage . consommation GPL par m2 * rapport PCS PCI * intensité carbone GPL
   unité: kgCO2e/m2
 
 parc français . chauffage . empreinte GPL par m2 . intensité carbone GPL:
-  formule: 0.271 * 1.111
+  formule: logement . chauffage . empreinte propane / logement . chauffage . citerne propane . énergie par kg
   unité: kgCO2e/kWh
   note: |
-    Documentation de la Base Empreinte: Rapport PCS/PCI = 1,111
+    Facteur d'émission dérivé du facteur par kilogramme de propane (3,46 kgCO2e/kg, Base Empreinte) et de l'énergie par kilogramme (14,19 kWh/kg, en PCS) : 0,244 kgCO2e/kWh PCS.
 
-    Base Empreinte : GPL pour véhicule routier (en kWh PCI)
+    Les consommations du CEREN sont exprimées en énergie PCI : on les convertit donc en PCS avant d'appliquer le facteur d'émission.
 
-    Il n'y a pas de GPL domestique dans la Base Empreinte. Une solution pourrait être de pointer directement sur le facteur d'émission gaz naturel ?
+    Il n'y a pas de GPL domestique dans la Base Empreinte : on utilise le propane, qui est le gaz des citernes et des bouteilles.
 
 parc français . chauffage . empreinte électricité chauffage air par m2:
   formule: empreinte électricité par m2 * CEREN . chauffage . part chauffage air électricité
