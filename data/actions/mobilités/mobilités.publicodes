@@ -320,7 +320,7 @@ actions . mobilités . limiter avion court courrier:
     Simple: applicable si l'utilisateur prend l'avion, le gain est équivalent à l'empreinte associée à ses trajets en avion.
   applicable si:
     toutes ces conditions:
-      - transport . avion . usager = 'occasionnellement'
+      - transport . avion . usager = oui
       - transport . avion . moyen et long courrier . km = 0
       - transport . avion . court courrier . km > 0
   formule: transport . avion
@@ -330,11 +330,11 @@ actions . mobilités . limiter avion long courrier:
   meta:
     id: 63ef8805-04fa-48ae-afa7-765070c5d913
   note: |
-    Simple: applicable si l'utilisateur prend l'avion, le gain est équivalent à l'empreinte associée à ses trajets en avion.
+    Action ciblée pour les personnes qui prennent l'avion occasionnellement, estimée ici à un vol A/R < 8h (=16h), soit 12 000 km.
   applicable si:
     toutes ces conditions:
-      - transport . avion . usager = 'occasionnellement'
-      - transport . avion . moyen et long courrier . km > 0
+      - transport . avion . usager = oui
+      - transport . avion . moyen et long courrier . km <= 12000
   formule: transport . avion
 
 actions . mobilités . limiter avion:
@@ -342,8 +342,11 @@ actions . mobilités . limiter avion:
   meta:
     id: 3122683a-e542-4d91-9ea8-fc221ffe2783
   note: |
-    Simple: applicable si l'utilisateur prend l'avion, le gain est équivalent à l'empreinte associée à ses trajets en avion.
-  applicable si: transport . avion . usager = 'fréquemment'
+    Action ciblée pour les personnes qui prennent l'avion fréquemment, estimée ici à un vol A/R > 8h (=16h), soit 12 000 km.
+  applicable si:
+    toutes ces conditions:
+      - transport . avion . usager = oui
+      - transport . avion . moyen et long courrier . km > 12000
   formule: transport . avion
 
 actions . mobilités . nouveaux déplacements:
