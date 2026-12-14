@@ -34,7 +34,7 @@ export function checkMigrationCoverage(
           continue
         }
         const prodPossibilities = rule['une possibilité']
-        const localPossibilities = localRules[ruleName]['une possibilité']
+        const localPossibilities = localRules[ruleName]['une possibilité'] ?? []
         const missingProdPossibilities = prodPossibilities.filter(
           (elt) =>
             !localPossibilities.includes(elt) &&
