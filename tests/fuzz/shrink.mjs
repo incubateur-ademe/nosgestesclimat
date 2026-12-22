@@ -14,10 +14,6 @@ export function shrink(situation, isViolating) {
   while (reduced) {
     reduced = false
     for (const dottedName of Object.keys(current)) {
-      // `métrique` n'est pas une réponse de l'utilisateur : le retirer ferait
-      // basculer le test sur la métrique par défaut.
-      if (dottedName === 'métrique') continue
-
       const candidate = { ...current }
       delete candidate[dottedName]
       if (!isViolating(candidate)) continue

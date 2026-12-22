@@ -15,9 +15,9 @@ export function createRandom(seed) {
   }
 }
 
-export function createGenerator(questions, metric = 'carbone') {
+export function createGenerator(questions) {
   return function generate(random, density = 0.5) {
-    const situation = { métrique: `'${metric}'` }
+    const situation = {}
 
     for (const question of questions) {
       // Le parent d'une mosaïque vaut `null` dans la situation : ce sont ses
@@ -44,8 +44,16 @@ function drawValue(question, random) {
   }
 
   if (question.type === 'number') {
-    const min = question.plancher ?? 0
-    const max = question.plafond ?? (min === 0 ? 1000 : min * 10)
+    // `plancher`/`plafond` peuvent être des références de règles (ex :
+    // `plafond: 'logement . surface'`) et non des nombres : on ne les utilise
+    // que si ce sont bien des valeurs numériques.
+    const min = typeof question.plancher === 'number' ? question.plancher : 0
+    const max =
+      typeof question.plafond === 'number'
+        ? question.plafond
+        : min === 0
+          ? 1000
+          : min * 10
     const draw = random()
     if (draw < 0.15) return min
     if (draw < 0.25) return max

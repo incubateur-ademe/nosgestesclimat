@@ -44,13 +44,6 @@ const args = yargs(process.argv.slice(2))
     default: defaultLang,
     choices: availableLanguages
   })
-  .option('metric', {
-    alias: 'i',
-    type: 'string',
-    description: 'Métrique évaluée',
-    default: 'carbone',
-    choices: ['carbone', 'eau']
-  })
   .option('count', {
     type: 'number',
     description: 'Nombre de situations générées',
@@ -98,7 +91,6 @@ const {
   country,
   language,
   markdown,
-  metric,
   count,
   seed,
   density,
@@ -107,6 +99,25 @@ const {
   shrink: shouldShrink,
   personas: avecPersonas
 } = args
+
+// Indicateur de progression : met à jour la même ligne du terminal (stderr).
+// Désactivé en mode markdown (sortie parsée) et hors TTY (CI, redirection).
+function createProgress(total, label) {
+  if (markdown || !process.stderr.isTTY) return () => {}
+  let lastUpdate = 0
+  return (current) => {
+    const now = Date.now()
+    // Throttle : max une mise à jour toutes les 100 ms pour éviter le flicker
+    if (now - lastUpdate < 100 && current < total) return
+    lastUpdate = now
+    const pct = Math.round((current / total) * 100)
+    const barWidth = 20
+    const filled = Math.round((current / total) * barWidth)
+    const bar = '█'.repeat(filled) + '░'.repeat(barWidth - filled)
+    process.stderr.write(`\r${label} [${bar}] ${current}/${total} (${pct} %)`)
+    if (current >= total) process.stderr.write('\n')
+  }
+}
 
 const rules = model
   ? JSON.parse(await readFile(model, 'utf8'))
@@ -119,6 +130,10 @@ const engine = new Engine(rules, {
 
 const scope = buildScope(engine)
 const questions = listQuestions(engine, scope)
+// Les parents de mosaïques ne sont pas répondables : leur valeur est calculée
+// depuis leurs enfants. On les compte à part dans la couverture.
+const répondables = questions.filter((question) => !question.mosaique)
+const mosaiques = questions.length - répondables.length
 const sansDéfaut = questions.filter((question) => question.sansDéfaut)
 const actionRules = [...scope].filter((dottedName) =>
   dottedName.startsWith('actions .')
@@ -129,7 +144,7 @@ const actionRules = [...scope].filter((dottedName) =>
 // périmètre (~1300), à réserver au nightly.
 const evaluatedRules = deep ? [...scope] : ['page de fin', ...actionRules]
 const check = createChecker(engine, evaluatedRules)
-const generate = createGenerator(questions, metric)
+const generate = createGenerator(questions)
 
 const causeOf = (error) =>
   (error.message ?? String(error))
@@ -189,18 +204,26 @@ const probe = new Engine(rules, {
 
 if (avecPersonas) {
   const personas = await getLocalPersonas(country, language)
-  for (const nom in personas) {
+  const personaNames = Object.keys(personas)
+  const progressPersonas = createProgress(
+    personaNames.length,
+    'Dégradation personas'
+  )
+  for (let i = 0; i < personaNames.length; i++) {
+    const nom = personaNames[i]
     const situation = personas[nom].situation
-    probe.setSituation({ ...situation, métrique: `'${metric}'` })
+    probe.setSituation(situation)
     const bilan = probe.evaluate('bilan')
     if (bilan.nodeValue === undefined) {
       personasIndéfinies.push({
         nom: nom.replace('personas . ', ''),
         manquantes: bilan.missingVariables
       })
+      progressPersonas(i + 1)
       continue
     }
     addDegradations(situation, nom.replace('personas . ', ''))
+    progressPersonas(i + 1)
   }
 }
 
@@ -210,27 +233,32 @@ const dégradationViolations = [...dégradations.values()]
 const failures = []
 const answered = new Set()
 const start = Date.now()
+const progressSituations = createProgress(count, 'Situations')
 
 for (let index = 0; index < count; index++) {
   const random = createRandom(seed + index)
   const situation = generate(random, density)
 
   for (const dottedName of Object.keys(situation)) {
-    if (dottedName !== 'métrique') answered.add(dottedName)
+    answered.add(dottedName)
   }
 
   const violations = safeCheck(situation)
-  if (violations.length === 0) continue
+  if (violations.length === 0) {
+    progressSituations(index + 1)
+    continue
+  }
 
   const reduced = shouldShrink
     ? shrink(situation, (candidate) => safeCheck(candidate).length > 0)
     : situation
 
   failures.push({ seed: seed + index, violations, situation: reduced })
+  progressSituations(index + 1)
 }
 
 const elapsed = Date.now() - start
-const couverture = Math.round((answered.size / questions.length) * 100)
+const couverture = Math.round((answered.size / répondables.length) * 100)
 
 // une cause distincte = un oracle + une règle, pour ne pas répéter 30 fois le même bug
 const causes = new Map()
@@ -247,7 +275,7 @@ if (markdown) {
     `| Situation | Périmètre | Violations | Couverture |\n|:---|:---|:---|:---|`
   )
   console.log(
-    `| ${count} situations, graine ${seed} | ${scope.size} règles, ${questions.length} questions | ${failures.length} en échec | ${couverture} % |`
+    `| ${count} situations, graine ${seed} | ${scope.size} règles, ${répondables.length} questions${mosaiques > 0 ? ` (+${mosaiques} mosaïques)` : ''} | ${failures.length} en échec | ${couverture} % |`
   )
   if (causes.size > 0) {
     console.log('\n| Oracle | Règle | Détail | Graine |')
@@ -260,9 +288,9 @@ if (markdown) {
   }
 } else {
   console.log(c.bold('Fuzz testing du modèle'))
-  console.log(`Pays : ${country}, langue : ${language}, métrique : ${metric}`)
+  console.log(`Pays : ${country}, langue : ${language}`)
   console.log(
-    `Périmètre : ${scope.size} règles, ${questions.length} questions (${sansDéfaut.length} sans valeur par défaut), ${actionRules.length} actions`
+    `Périmètre : ${scope.size} règles, ${répondables.length} questions (${sansDéfaut.length} sans valeur par défaut), ${actionRules.length} actions`
   )
   console.log(`Situations : ${count}, graine : ${seed}, densité : ${density}\n`)
 
@@ -331,7 +359,10 @@ if (markdown) {
   }
 
   console.log(
-    `Couverture des questions : ${answered.size}/${questions.length} (${couverture} %)`
+    `Couverture des questions : ${answered.size}/${répondables.length} (${couverture} %)` +
+      (mosaiques > 0
+        ? ` — ${mosaiques} parents de mosaïques non répondables exclus`
+        : '')
   )
 }
 
